@@ -39,7 +39,12 @@ def get_or_create_encoding(
     # ==================================================================
     # Caso ambos activos → devolvemos DOS coded_data independientes
     # ==================================================================
-    if use_alarm and use_ctx:
+    # ==================================================================
+    # NUEVA LÓGICA: solo generamos dos coded_data si feature_mode == "ensemble"
+    # ==================================================================
+    feature_mode = cfg["training"].get("feature_mode", "global")
+
+    if feature_mode == "ensemble" and use_alarm and use_ctx:
         logger.info("MODO DUAL → generando dos codificaciones independientes")
         
         # 1. Solo alarm_features
