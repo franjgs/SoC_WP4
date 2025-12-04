@@ -4,7 +4,7 @@ import logging
 import pandas as pd
 
 # Función propia del proyecto original
-from libraries.uc3mprep import func_load_data
+from libraries.uc3mprep2 import func_load_data
 
 logger = logging.getLogger(__name__)
 
