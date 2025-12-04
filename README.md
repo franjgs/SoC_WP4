@@ -31,6 +31,13 @@ src/
 ├── training.py             → entrenamiento + ensemble automático
 ├── ensembles.py            → combinación ponderada + optimizador de α/threshold
 └── utils.py                → métricas, logging y prints
+
+libraries/                  ← Funciones legacy del proyecto SOCTRA (2 indica modificación)
+├── uc3mcod2.py
+├── mlpbayesian2.py
+├── uc3mprep2.py
+├── uc3mstats_final.py
+└── labelswitching.py
 ```
 
 ## Cómo ejecutar
