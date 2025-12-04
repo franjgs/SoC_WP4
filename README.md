@@ -78,11 +78,14 @@ training:
     selection_criteria: "max_beneficio"   # o "min_fn"
 ```
 ## Resultados principales (diciembre 2025)
+```
 Modelo,Beneficio,FN,FP,Recall
 LightGBM (solo alarm),0.897,2,1 388,89.5%
 LightGBM (solo contexto),0.866,0,7 723,100%
 Ensemble final (MLP + LGBM),0.924,0,4 390,100%
+```
 ## Entorno reproducible (diciembre 2025)
+```
 numpy==1.26.4
 pandas==2.2.3
 scikit-learn==1.6.1
@@ -93,4 +96,5 @@ tensorflow-text==2.19.0
 keras==3.9.2
 joblib==1.4.2
 PyYAML==6.0.2
+```
 Importante: Los encoders NLP requieren TensorFlow 2.19.0 + Keras 3.9.2. Versiones distintas pueden impedir la carga de los modelos preentrenados.
