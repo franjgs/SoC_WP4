@@ -5,7 +5,7 @@
 
 Repositorio oficial del sistema desarrollado para el **WP4 del proyecto SOCTRA** (2023-2025).
 
-**Objetivo**: Clasificar alarmas del SOC para decidir si requieren **escalado L2** o pueden resolverse en L1, maximizando el **beneficio normalizado** con costes asimétricos (coste FN = 3 × coste FP).
+**Objetivo**: Clasificar alarmas del SOC para decidir si requieren **escalado L2** o pueden resolverse en L1, maximizando el **beneficio normalizado** con costes asimétricos (coste FN \neq coste FP).
 
 **Mejor resultado obtenido (diciembre 2025)**  
 Beneficio normalizado = **0.924** | FN = **0** | Recall = **100 %** | FP ≈ 4 390
@@ -82,10 +82,11 @@ training:
 ```
 ## Resultados principales (diciembre 2025)
 ```
-Modelo,Beneficio,FN,FP,Recall
-LightGBM (solo alarm),0.897,2,1 388,89.5%
-LightGBM (solo contexto),0.866,0,7 723,100%
-Ensemble final (MLP + LGBM),0.924,0,4 390,100%
+Modelo,                    Beneficio,    FN,    FP,    Recall
+LightGBM (solo alarm),        0.897,      2,  1 388,    89.5%
+MLP (solo alarm),             0.705,      7,    283,    63.2%
+LightGBM (solo contexto),     0.866,      0,  7 723,    100%
+Ensemble final (MLP + LGBM),  0.924,      0,  4 390,    100%
 ```
 ## Entorno reproducible (diciembre 2025)
 ```
