@@ -1,7 +1,8 @@
 # SoC_WP4 – Detección automática de escalado de alarmas
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/)
 [![LightGBM](https://img.shields.io/badge/LightGBM-4.6.0-green)](https://lightgbm.readthedocs.io/)
-![Estado](https://img.shields.io/badge/status-completo-brightgreen)
+[![NLP](https://img.shields.io/badge/NLP-Text\%20Processing-blue)](https://www.nltk.org/)
+![Estado](https://img.shields.io/badge/status-in\%20development-yellow)
 
 Repositorio oficial del sistema desarrollado para el **WP4 del proyecto SOCTRA** (2023-2025).
 
