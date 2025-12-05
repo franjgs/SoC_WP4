@@ -40,14 +40,17 @@ logger.info(f"Using configuration: {config_path.name}")
 # ------------------------------------------------------------------
 # 2. Experiment paths
 # ------------------------------------------------------------------
-WINDOW_SIZE = "2h"
+WINDOW_SIZE = "no_context" # "2h"
 MODEL_ROOT = PROJECT_ROOT / "models/uc3m_model"
 MODEL_FOLDER = f"feb_{WINDOW_SIZE}"
 MODEL_NAME = "LGBMClassifier"
-ENTITY = "tram+proj+soc"
-CONTEXT_TYPE = "CTXONLY"
+ENTITY = "" # "tram+proj+soc"
+CONTEXT_TYPE = "" # "CTXONLY"
 
-coded_pkl_path = MODEL_ROOT / "encoding" / f"coded_data_dataset_2025_febrero_esc_{WINDOW_SIZE}_{ENTITY}_{CONTEXT_TYPE}.pkl"
+if WINDOW_SIZE == "no_context":
+    coded_pkl_path = MODEL_ROOT / "encoding" / f"coded_data_dataset_2025_febrero_esc_{WINDOW_SIZE}.pkl"
+else:
+    coded_pkl_path = MODEL_ROOT / "encoding" / f"coded_data_dataset_2025_febrero_esc_{WINDOW_SIZE}_{ENTITY}_{CONTEXT_TYPE}.pkl"
 model_path = next((MODEL_ROOT / MODEL_FOLDER).glob(f"*escalada_{MODEL_NAME}.joblib"), None)
 
 if not model_path:
