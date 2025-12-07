@@ -115,6 +115,7 @@ def _train_single_model(
     tn, fp, fn, tp = confusion_matrix(y_test_lab, y_pred).ravel()
 
     metadata = {
+        "label": label_name,
         "model": model_name,
         "strategy": strategy,
         "config": best_params,
