@@ -40,17 +40,17 @@ def compare_experiment(experiment_name: str = None):
         print("Available experiments:")
         experiments = sorted([p.name for p in MODEL_ROOT.iterdir() if p.is_dir() and "feb_" in p.name])
         for i, exp in enumerate(experiments, 1):
-            print(f"  {i:2d}. {exp}")
+            print(f" {i:2d}. {exp}")
         try:
             choice = int(input("\nSelect experiment number: ")) - 1
             experiment_name = experiments[choice]
         except:
-            print("Invalid selection. Exiting.")
+            print("Invalid selection.")
             return
 
     exp_path = MODEL_ROOT / experiment_name
     if not exp_path.exists():
-        print(f"Experiment folder not found: {exp_path}")
+        print(f"Experiment not found: {exp_path}")
         return
 
     print(f"\n{'='*100}")
@@ -61,91 +61,100 @@ def compare_experiment(experiment_name: str = None):
 
     results = []
 
-    # Scan only this experiment
     for joblib_file in sorted(exp_path.rglob("*.joblib")):
-        # Skip encoder files and ensemble if not wanted
-        if any(x in joblib_file.name for x in ["ohe_", "scaler_", "encoding", "encoded"]):
+        if any(skip in joblib_file.name for skip in ["ohe_", "scaler_", "encoding", "encoded"]):
             continue
+
         try:
             data = joblib.load(joblib_file)
             meta = data.get("metadata", {})
 
-            # Skip if no metadata (old files, encoders, etc.)
             if not meta:
                 continue
 
-            model_name = meta.get("model", "Unknown")
-            label = meta.get("label", "unknown").upper()
-            strategy = meta.get("strategy", "unknown").upper()
+            # === EXTRACCIÓN CORRECTA DEL LABEL DEL NOMBRE DEL ARCHIVO ===
+            filename = joblib_file.stem
+            if "escalada" in filename:
+                label = "ESCALADA"
+            elif "reportado" in filename:
+                label = "REPORTADO"
+            else:
+                label = meta.get("label", "UNKNOWN").upper()
 
-            # Extract benefit
+            # === NOMBRE DEL MODELO ===
             if "ENSEMBLE_FINAL" in joblib_file.name:
                 model_name = "Ensemble (Alarm+Context)"
-                benefit = meta.get("beneficio", 0.0)
                 strategy = "ENSEMBLE"
-            elif strategy == "CONF":
-                benefit = meta.get("beneficio_medio", 0.0)
-            elif strategy == "IND":
-                benefit = meta.get("beneficio_pico", meta.get("beneficio_medio", 0.0))
+                benefit = meta.get("beneficio", 0.0)
             else:
-                benefit = 0.0
+                model_name = meta.get("model", "Unknown")
+                strategy = meta.get("strategy", "unknown").upper()
+                if strategy == "CONF":
+                    benefit = meta.get("beneficio_medio", 0.0)
+                elif strategy == "IND":
+                    benefit = meta.get("beneficio_pico", meta.get("beneficio_medio", 0.0))
+                else:
+                    benefit = 0.0
 
-            # Context description
-            context_desc = "Alarm-only" if "no_context" in experiment_name else experiment_name.replace("feb_", "").replace("_", " ")
+            # === STD CORRECTO (ahora sí se guarda en metadata) ===
+            std = round(float(meta.get("beneficio_std", 0.0)), 5)
+
+            # === CONTEXTO ===
+            context = "Alarm-only" if "no_context" in experiment_name else experiment_name.replace("feb_", "").replace("_", " ")
+
+            # === FECHA ===
+            date = meta.get("fecha_guardado", "").split("T")[0]
+            if not date:
+                date = datetime.fromtimestamp(joblib_file.stat().st_mtime).strftime('%Y-%m-%d')
 
             results.append({
-                "Rank": len(results) + 1,
+                "Rank": 0,  # será recalculado
                 "Model": model_name,
                 "Label": label,
                 "Strategy": strategy,
                 "Benefit": round(float(benefit), 5),
-                "Std": round(float(meta.get("beneficio_std", 0.0)), 5),
+                "Std": std,
                 "FN": meta.get("fn_abs", "-"),
                 "FP": meta.get("fp_abs", "-"),
                 "Recall": f"{meta.get('recall', 0)*100:.1f}%" if meta.get('recall') is not None else "-",
+                "Date": date,
                 "File": joblib_file.name,
-                "Date": meta.get("fecha_guardado", "").split("T")[0] or "Unknown",
-                "Context": context_desc
+                "Context": context
             })
 
         except Exception as e:
-            print(f"Could not load {joblib_file.name}: {e}")
+            print(f"Warning: Could not load {joblib_file.name}: {e}")
 
     if not results:
-        print("No valid trained models found in this experiment.")
+        print("No models found.")
         return
 
     df = pd.DataFrame(results)
     df = df.sort_values("Benefit", ascending=False).reset_index(drop=True)
     df["Rank"] = range(1, len(df) + 1)
 
-    # =============================================================================
-    # PRETTY TABLE OUTPUT
-    # =============================================================================
-    print(f"Found {len(df)} trained models in '{experiment_name}'\n")
-    print(df[["Rank", "Model", "Strategy", "Benefit", "Std", "FN", "FP", "Recall", "Date"]].to_string(index=False))
+    # === TABLA ===
+    print(f"Found {len(df)} models in '{experiment_name}'\n")
+    print(df[["Rank", "Model", "Label", "Strategy", "Benefit", "Std", "FN", "FP", "Recall", "Date"]].to_string(index=False))
 
-    # =============================================================================
-    # BEST MODEL HIGHLIGHT
-    # =============================================================================
+    # === MEJOR MODELO ===
     best = df.iloc[0]
     print(f"\n{'*'*100}")
     print(f" BEST MODEL IN {experiment_name.upper()}")
     print(f"{'*'*100}")
-    print(f"Rank       : #{best['Rank']}")
-    print(f"Model      : {best['Model']}")
-    print(f"Context    : {best['Context']}")
-    print(f"Label      : {best['Label']}")
-    print(f"Strategy   : {best['Strategy']}")
-    print(f"Benefit    : {best['Benefit']:.5f} ± {best['Std']}")
-    print(f"FN / FP    : {best['FN']} / {best['FP']}")
-    print(f"Recall     : {best['Recall']}")
-    print(f"Date       : {best['Date']}")
-    print(f"File       : {best['File']}")
+    print(f"Rank     : #{best['Rank']}")
+    print(f"Model    : {best['Model']}")
+    print(f"Context  : {best['Context']}")
+    print(f"Label    : {best['Label']}")
+    print(f"Strategy : {best['Strategy']}")
+    print(f"Benefit  : {best['Benefit']:.5f} ± {best['Std']}")
+    print(f"FN / FP  : {best['FN']} / {best['FP']}")
+    print(f"Recall   : {best['Recall']}")
+    print(f"Date     : {best['Date']}")
+    print(f"File     : {best['File']}")
     print(f"{'*'*100}\n")
 
     return df
-
 
 # =============================================================================
 # RUN DIRECTLY (F5 in Spyder)
