@@ -20,6 +20,10 @@ from typing import Dict, Optional, Set
 import pandas as pd
 import numpy as np
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 
 def _as_timedelta(x: Optional[str]) -> Optional[pd.Timedelta]:
     """Convert a string like '1h' or '10min' to pd.Timedelta, return None if x is falsy."""
@@ -122,180 +126,179 @@ def calculate_contextual_alarm_statistics(
     def compute_for_group(group: pd.DataFrame, entity_name: str, stats_cfg: Dict, extra_cfg: Dict) -> pd.DataFrame:
         """
         Calcula estadísticas contextuales para un grupo (entidad: tramitador, proyecto, o soc -global-).
-    
+   
         OPTIMIZACIÓN: Se elimina el cálculo de la Tasa de Alarmas (Rates) y la dependencia de la clave 'temporal'.
-        
+       
         Args:
             group (pd.DataFrame): Sub-DataFrame de alarmas para la entidad (o todas si es 'soc').
             entity_name (str): Nombre de la entidad ('tramitador', 'proyecto', 'soc').
             stats_cfg (Dict): Configuración específica de la entidad.
             extra_cfg (Dict): Configuración de features extra y globales.
-    
+   
         Returns:
-            pd.DataFrame: DataFrame con '@timestamp0' y las columnas calculadas.
+            pd.DataFrame: DataFrame con '@timestamp0' y las columnas calculadas (sin NaN).
         """
         g = group.sort_values("@timestamp0").set_index("@timestamp0")
-        
+       
         # -----------------------------------------------------------
         # 0) Configuración y Series Base
         # -----------------------------------------------------------
-        
+       
         log_transform_counts = stats_cfg.get("log_transform_counts", False)
-        
+       
         # base_count_raw: Conteo de alarmas en la ventana rodante (RAW).
         base_count_raw = g["id_alerta"].notnull().rolling(window=main_window, closed="left").count().fillna(0)
-        
+       
         # Determinar la serie base: aplicar log(x+1) si está configurado.
         if log_transform_counts:
             base_count = np.log1p(base_count_raw)
         else:
             base_count = base_count_raw
-            
+           
         stats = pd.DataFrame(index=g.index)
         prefix = f"ctx_{entity_name}"
-        
+       
         # Almacenar la feature principal de conteo (transformada o raw)
         if "count" in stats_cfg.get("count", []):
             if log_transform_counts:
                 stats[f"{prefix}_alarm_count"] = base_count
             else:
                 stats[f"{prefix}_alarm_count"] = base_count.astype(int)
-    
+   
         # -----------------------------------------------------------
         # 1) Estadísticas de Conteo (Rolling Stats: mean, std, min, max, etc.)
         # -----------------------------------------------------------
         # rolling_stats_to_compute usa EXCLUSIVAMENTE la clave 'count'.
         rolling_stats_to_compute: Set[str] = set(stats_cfg.get("count", []))
-        
+       
         if "count" in rolling_stats_to_compute:
             rolling_stats_to_compute.remove("count")
-        
+       
         for stat in rolling_stats_to_compute:
             out = _rolling_on_index_count(base_count, main_window, stat)
             col = f"{prefix}_count_{stat}"
-            
+           
             if not log_transform_counts and stat in ("min", "max"):
                 stats[col] = out.astype(int)
             else:
                 stats[col] = out
-    
+   
         # -----------------------------------------------------------
         # 2) Tiempo de Inter-Llegada (Variables Temporales Puras)
         # -----------------------------------------------------------
         # Obtener las estadísticas deseadas del bloque de la ENTIDAD (stats_cfg).
-        interarrival_stats_to_compute: Set[str] = set(stats_cfg.get("interarrival", [])) 
-        
+        interarrival_stats_to_compute: Set[str] = set(stats_cfg.get("interarrival", []))
+       
         if interarrival_stats_to_compute:
             # 2a) Cálculo de la serie de diferencias (segundos entre eventos)
             ts = g.index.to_series()
             diffs = ts.diff().dt.total_seconds()
             diffs.name = "interarrival_s"
-            
+           
             DEFAULT_MAX_SECONDS = 6 * 60 * 60
             MAX_INTERARRIVAL_SECONDS = extra_cfg.get("max_interarrival_s", DEFAULT_MAX_SECONDS)
             diffs = diffs.clip(upper=MAX_INTERARRIVAL_SECONDS)
-            
-
+           
             # 2b) Transformación logarítmica
             if log_transform_counts:
                 diffs_base = np.log1p(diffs)
                 fill_value = np.log1p(main_window.total_seconds())
             else:
                 diffs_base = diffs
-                fill_value = main_window.total_seconds() 
-            
+                fill_value = main_window.total_seconds()
+           
             # 2c) Cálculo de estadísticas rodantes
             for stat in interarrival_stats_to_compute:
                 out = diffs_base.rolling(window=main_window, closed="left").agg(stat)
                 col_name = f"{prefix}_interarrival_{stat}"
-                
+               
                 temp_series = pd.Series(np.nan, index=g.index)
                 out_unique = out.groupby(out.index).last()
-                temp_series.update(out_unique) 
-                    
+                temp_series.update(out_unique)
+                   
                 if stat == "std":
                     stats[col_name] = temp_series.fillna(0.0)
                 else:
                     stats[col_name] = temp_series.fillna(fill_value)
-        
+       
         # -----------------------------------------------------------
         # 3) Ventanas Multiescala
         # -----------------------------------------------------------
         if mw_short is not None and mw_long is not None and extra_cfg.get("multiscale_windows", {}).get("enabled", False):
             count_short_raw = g["id_alerta"].rolling(window=mw_short, closed="left").count().fillna(0)
             count_long_raw = g["id_alerta"].rolling(window=mw_long, closed="left").count().fillna(0)
-            
+           
             if log_transform_counts:
                 count_short = np.log1p(count_short_raw)
                 count_long = np.log1p(count_long_raw)
             else:
                 count_short = count_short_raw
                 count_long = count_long_raw
-    
+   
             stats[f"{prefix}_count_short"] = count_short
             stats[f"{prefix}_count_long"] = count_long
-            
+           
             denom = stats[f"{prefix}_count_long"].replace(0, np.nan)
             stats[f"{prefix}_short_long_ratio"] = (stats[f"{prefix}_count_short"] / denom).fillna(0)
-        
+       
         # -----------------------------------------------------------
         # 4) Estadísticas Específicas de Severidad (Separadas por CONTEO y INTER-LLEGADA)
         # -----------------------------------------------------------
         local_include_severity = stats_cfg.get("include_severity", False)
-        
+       
         if local_include_severity:
-            
+           
             # --- 4.1) Setup de Estadísticas ---
             # Estadísticas para aplicar al CONTEO rodante de la severidad
             rolling_count_stats: Set[str] = set(stats_cfg.get("count", []))
             if "count" in rolling_count_stats:
                 rolling_count_stats.remove("count") # El 'count' base ya se guarda
-             
-            unique_sevs = g["severidad"].dropna().unique()
             
+            unique_sevs = g["severidad"].dropna().unique()
+           
             for sev in unique_sevs:
-                
+               
                 # Filtrar solo los eventos de esta severidad
                 sev_group = g[g["severidad"] == sev]
-                
+               
                 # === PARTE A: FRECUENCIA/CONTEO (Rolling Sum) ===
-                
+               
                 # 4.1a) Conteo Base (RAW)
                 sev_mask = (g["severidad"] == sev).astype(int)
                 sev_count_raw = sev_mask.rolling(window=main_window, closed="left").sum().fillna(0)
-                
+               
                 # 4.1b) Transformación (Base)
                 if log_transform_counts:
                     sev_count_base = np.log1p(sev_count_raw)
                 else:
                     sev_count_base = sev_count_raw.astype(int)
-                
+               
                 # Guardar la feature principal de conteo por severidad
                 stats[f"{prefix}_severity_{sev}_count"] = sev_count_base
-                
+               
                 # 4.1c) Cálculo de Estadísticas Rodantes (mean, std, max, etc.) del CONTEO
                 for stat in rolling_count_stats:
                     out = _rolling_on_index_count(sev_count_base, main_window, stat)
                     col_name = f"{prefix}_severity_{sev}_count_{stat}" # Etiquetado explícito como 'count'
-                    
+                   
                     if not log_transform_counts and stat in ("min", "max"):
                         stats[col_name] = out.astype(int)
                     else:
                         stats[col_name] = out
-                        
+                       
                 # === PARTE B: VELOCIDAD/INTER-LLEGADA (Rolling Diff) ===
-                
+               
                 if interarrival_stats_to_compute:
-                    
+                   
                     # 4.2a) Cálculo de la serie de diferencias de esta severidad
                     ts_sev = sev_group.index.to_series()
                     diffs_sev = ts_sev.diff().dt.total_seconds()
-                    
+                   
                     # Aplicar clipping (usamos el mismo parámetro global)
                     DEFAULT_MAX_SECONDS = 6 * 60 * 60
                     MAX_INTERARRIVAL_SECONDS = extra_cfg.get("max_interarrival_s", DEFAULT_MAX_SECONDS)
                     diffs_sev = diffs_sev.clip(upper=MAX_INTERARRIVAL_SECONDS)
-                    
+                   
                     # 4.2b) Transformación (Base)
                     if log_transform_counts:
                         diffs_base_sev = np.log1p(diffs_sev)
@@ -303,26 +306,50 @@ def calculate_contextual_alarm_statistics(
                         fill_value = np.log1p(main_window.total_seconds())
                     else:
                         diffs_base_sev = diffs_sev
-                        fill_value = main_window.total_seconds() 
-                    
+                        fill_value = main_window.total_seconds()
+                   
                     # 4.2c) Cálculo de estadísticas rodantes de la INTER-LLEGADA
                     for stat in interarrival_stats_to_compute:
                         out = diffs_base_sev.rolling(window=main_window, closed="left").agg(stat)
                         col_name = f"{prefix}_severity_{sev}_interarrival_{stat}" # Etiquetado explícito como 'interarrival'
-                        
+                       
                         # Aplicar fillna específico
                         # 1. Crear serie temporal con el índice completo de 'g'
-                        temp_series = pd.Series(np.nan, index=g.index) 
+                        temp_series = pd.Series(np.nan, index=g.index)
                         # 2. Actualizar solo las filas que existen en 'out' (eventos de esta severidad)
                         out_unique = out.groupby(out.index).last()
-                        temp_series.update(out_unique) 
-                            
+                        temp_series.update(out_unique)
+                           
                         # 3. Aplicar fillna específico al resultado alineado
                         if stat == "std":
                             stats[col_name] = temp_series.fillna(0.0)
                         else:
                             stats[col_name] = temp_series.fillna(fill_value)
-                                
+                               
+        # -----------------------------------------------------------
+        # 5) RELLENO FINAL DE NaN (definitivo y seguro)
+        # -----------------------------------------------------------
+        # Conteos → 0 (no hubo eventos)
+        count_cols = [col for col in stats.columns if "count" in col.lower() and col != "@timestamp0"]
+        stats[count_cols] = stats[count_cols].fillna(0.0)
+
+        # Interarrivals → valor alto (no hubo evento previo en la ventana)
+        inter_cols = [col for col in stats.columns if "interarrival" in col.lower()]
+        if inter_cols:
+            fill_inter = np.log1p(main_window.total_seconds()) if log_transform_counts else main_window.total_seconds()
+            stats[inter_cols] = stats[inter_cols].fillna(fill_inter)
+
+        # Otras estadísticas (std, min, max, median, etc.) → 0 (valor neutral y conservador)
+        other_cols = [col for col in stats.columns 
+                      if col not in count_cols and col not in inter_cols and col != "@timestamp0"]
+        stats[other_cols] = stats[other_cols].fillna(0.0)
+
+        # Diagnóstico opcional (puedes dejarlo o comentarlo en producción)
+        remaining_nan = stats.isna().sum().sum()
+        if remaining_nan > 0:
+            logger.warning(f"{entity_name} stats aún tiene {remaining_nan} NaN después del relleno final")
+            logger.warning(stats.isna().sum()[stats.isna().sum() > 0].to_string())
+
         return stats.reset_index()
 
 
@@ -338,7 +365,7 @@ def calculate_contextual_alarm_statistics(
         df = df.merge(soc_stats, on="@timestamp0", how="left")
         
         # FIX: Rellenar NaNs introducidos por el merge
-        added_cols = [col for col in df.columns if col not in initial_cols and col.startswith("soc_")]
+        added_cols = [col for col in df.columns if col not in initial_cols and col.startswith("ctx_soc_")]
         df[added_cols] = df[added_cols].fillna(0.0)
 
     # 2) Proyecto
@@ -356,7 +383,7 @@ def calculate_contextual_alarm_statistics(
             df = df.merge(proj_stats, on=["proyecto", "@timestamp0"], how="left")
             
             # FIX: Rellenar NaNs introducidos por el merge
-            added_cols = [col for col in df.columns if col not in initial_cols and col.startswith("proyecto_")]
+            added_cols = [col for col in df.columns if col not in initial_cols and col.startswith("ctx_proyecto_")]
             df[added_cols] = df[added_cols].fillna(0.0)
 
     # 3) Tramitador
@@ -373,7 +400,7 @@ def calculate_contextual_alarm_statistics(
             df = df.merge(tram_stats, on=["tramitador", "@timestamp0"], how="left")
             
             # FIX: Rellenar NaNs introducidos por el merge
-            added_cols = [col for col in df.columns if col not in initial_cols and col.startswith("tramitador_")]
+            added_cols = [col for col in df.columns if col not in initial_cols and col.startswith("ctx_tramitador_")]
             df[added_cols] = df[added_cols].fillna(0.0)
 
     # 4) workload_shares (relative loads)
