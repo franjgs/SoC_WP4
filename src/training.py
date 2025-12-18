@@ -260,7 +260,9 @@ def train_and_select_models(coded_data: Union[Tuple[Any], Tuple[Tuple[Any], Tupl
                 context_cols=context_slice,
                 alphas=alphas,
                 thresholds=thresholds,
-                criteria=ens_cfg.get("selection_criteria", "max_beneficio")
+                criteria=ens_cfg.get("selection_criteria", "max_beneficio"),
+                costeN=costeN,   
+                costeP=costeP    
             )
 
             # Evaluación y guardado
