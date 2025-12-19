@@ -8,10 +8,9 @@ Funcionalidades principales:
 - Soporte completo para estrategias:
     - "conf": modelo más estable (recomendado) → media de n_simus realizaciones
     - "ind": modelo con pico absoluto de beneficio (más arriesgado)
-- Guardado exhaustivo de metadata: incluye matriz de confusión, métricas clásicas y valores absolutos
+- Guardado exhaustivo de metadata: incluye matriz de confusión completa, costes, configuración, etc.
 - Soporte para ensemble cuando se reciben dos coded_data (alarm + context)
 """
-
 import os
 import logging
 from datetime import datetime
@@ -23,7 +22,6 @@ from sklearn.metrics import confusion_matrix
 from itertools import product
 import importlib
 from pathlib import Path
-
 from src.utils import _beneficio_metric, print_results
 from src.ensembles import AlarmContextOptimizer
 
@@ -43,7 +41,6 @@ def _train_single_model(
     label_name: str,
     suffix: str = ""
 ) -> Tuple[Any, float, dict]:
-
     model_name = model_block["name"]
     logger.info(f"\nEntrenando {model_name} para {label_name} {suffix}")
 
@@ -63,7 +60,10 @@ def _train_single_model(
     best_metric = -np.inf
     best_model = None
     best_params = None
-    best_sim_metrics = []  # ← siempre vacío al inicio
+    best_sim_metrics = []
+
+    # Calcular IR una vez para XGB
+    ir_train = np.sum(y_train_lab == 0) / np.sum(y_train_lab == 1) if np.sum(y_train_lab == 1) > 0 else 1.0
 
     for idx_conf, params_tuple in enumerate(combinations):
         param_dict = dict(zip(param_names, params_tuple)) if param_names else {}
@@ -71,8 +71,8 @@ def _train_single_model(
 
         if model_name == "MLPBayesBinW":
             current_params["class_cost"] = [costeN, costeP]
-        if model_name == "XGBClassifier" and param_dict.get("scale_pos_weight") == "auto":
-            ir_train = np.sum(y_train_lab == 0) / np.sum(y_train_lab == 1)
+
+        if model_name == "XGBClassifier" and current_params.get("scale_pos_weight") == "auto":
             current_params["scale_pos_weight"] = ir_train
 
         logger.info(f" Config {idx_conf+1}/{len(combinations)} → {param_dict or 'default'}")
@@ -91,38 +91,44 @@ def _train_single_model(
         avg_metric = np.mean(sim_metrics)
         std_metric = np.std(sim_metrics)
         peak_metric = max(sim_metrics) if sim_metrics else 0.0
-
-        # Métrica candidata según estrategia
         candidate_metric = avg_metric if strategy == "conf" else peak_metric
 
-        # ¿Es esta la mejor configuración hasta ahora?
         if candidate_metric > best_metric:
             best_metric = candidate_metric
             best_params = current_params.copy()
-            best_sim_metrics = sim_metrics.copy()  # ← ¡AHORA SÍ GUARDAMOS LA STD CORRECTA!
-
+            best_sim_metrics = sim_metrics.copy()
             logger.info(f" Nueva mejor configuración | Beneficio = {best_metric:.5f} ±{std_metric:.5f}")
 
-            # Reentrenamos con la mejor configuración
+            # Reentrenar con la mejor configuración (o usar el último model si prefieres evitar variabilidad)
             best_model = model_class(**best_params)
             if model_name == "MLPClassifier":
                 best_model.fit(x_train, y_train_lab)
             else:
                 best_model.fit(x_train, y_train_lab, sample_weight=cw_train)
 
-    # Evaluación final
+    # Evaluación final del mejor modelo
     y_pred = best_model.predict(x_test)
-    tn, fp, fn, tp = confusion_matrix(y_test_lab, y_pred).ravel()
+    cm = confusion_matrix(y_test_lab, y_pred).ravel()
+    tn, fp, fn, tp = (cm if cm.size == 4 else (cm[0], 0, 0, cm[1]) if cm.size == 1 else (0, 0, 0, 0))
+
+    # Configuración completa del modelo entrenado (útil para reproducibilidad)
+    model_config = best_model.get_params() if hasattr(best_model, "get_params") else {}
 
     metadata = {
         "label": label_name,
         "model": model_name,
         "strategy": strategy,
-        "config": best_params,
+        "config": best_params,  # parámetros del grid
+        "trained_params": model_config,  # parámetros finales del modelo entrenado
+        "costeN": int(costeN),
+        "costeP": int(costeP),
         "beneficio_medio": float(best_metric),
         "beneficio_std": float(np.std(best_sim_metrics)) if best_sim_metrics else 0.0,
-        "fn_abs": int(fn),
-        "fp_abs": int(fp),
+        "confusion_matrix": [int(tn), int(fp), int(fn), int(tp)],
+        "tn": int(tn),
+        "fp": int(fp),
+        "fn": int(fn),
+        "tp": int(tp),
         "recall": float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0,
         "fecha_guardado": datetime.now().isoformat(),
     }
@@ -186,7 +192,6 @@ def train_and_select_models(coded_data: Union[Tuple[Any], Tuple[Tuple[Any], Tupl
     if isinstance(coded_data, tuple) and len(coded_data) == 2:
         coded_alarm, coded_context = coded_data
 
-        # Extracción de datos
         x_train_list_a, x_test_list_a, y_train_list, y_test_list, _, _, _, df_train_list, _, _, _, _ = coded_alarm
         x_train_list_c, x_test_list_c = coded_context[0], coded_context[1]
         fold = 0
@@ -198,13 +203,14 @@ def train_and_select_models(coded_data: Union[Tuple[Any], Tuple[Tuple[Any], Tupl
         y_test = y_test_list[fold]
         cw_train = df_train_list[fold]["weight"].to_numpy()
 
-        # Configuración del ensemble
         ens_cfg = cfg["training"]["ensemble"]
+
         def get_model_block(model_name: str):
             for block in cfg["training"]["models"]:
                 if block.get("enabled", False) and block["name"] == model_name:
                     return block
             raise ValueError(f"Modelo '{model_name}' no encontrado o deshabilitado")
+
         alarm_block = get_model_block(ens_cfg["alarm_model_name"])
         context_block = get_model_block(ens_cfg["context_model_name"])
 
@@ -219,6 +225,9 @@ def train_and_select_models(coded_data: Union[Tuple[Any], Tuple[Tuple[Any], Tupl
 
             y_train_lab = y_train[:, label_idx]
             y_test_lab = y_test[:, label_idx]
+
+            costeN = cfg["training"]["cost"].get(label_name, {"neg": 1})["neg"]
+            costeP = cfg["training"]["cost"].get(label_name, {"pos": 3})["pos"]
 
             # Rama alarm
             model_alarm, _, _ = _train_single_model(
@@ -245,9 +254,6 @@ def train_and_select_models(coded_data: Union[Tuple[Any], Tuple[Tuple[Any], Tupl
             thresholds = np.linspace(thresh_cfg.get("start", 0.1), thresh_cfg.get("stop", 0.9), thresh_cfg.get("steps", 81)) \
                 if thresh_cfg.get("optimize", False) else [float(thresh_cfg.get("value", 0.5))]
 
-            costeN = cfg["training"]["cost"].get(label_name, {"neg": 1})["neg"]
-            costeP = cfg["training"]["cost"].get(label_name, {"pos": 3})["pos"]
-
             n_alarm_features = x_test_alarm.shape[1]
             alarm_slice = slice(0, n_alarm_features)
             context_slice = slice(n_alarm_features, None)
@@ -261,26 +267,39 @@ def train_and_select_models(coded_data: Union[Tuple[Any], Tuple[Tuple[Any], Tupl
                 alphas=alphas,
                 thresholds=thresholds,
                 criteria=ens_cfg.get("selection_criteria", "max_beneficio"),
-                costeN=costeN,   
-                costeP=costeP    
+                costeN=costeN,
+                costeP=costeP
             )
 
-            # Evaluación y guardado
+            # Evaluación final
             X_full_test = np.hstack([x_test_alarm, x_test_ctx])
             y_pred_final = final_ensemble.predict(X_full_test, alarm_cols=alarm_slice, context_cols=context_slice)
-            tn, fp, fn, tp = confusion_matrix(y_test_lab, y_pred_final).ravel()
+            cm = confusion_matrix(y_test_lab, y_pred_final).ravel()
+            tn, fp, fn, tp = (cm if cm.size == 4 else (cm[0], 0, 0, cm[1]) if cm.size == 1 else (0, 0, 0, 0))
+
             final_beneficio = _beneficio_metric(y_test_lab, y_pred_final, costeN, costeP)
 
             logger.info(f"ENSEMBLE FINAL - {label_name.upper()}")
             print_results(tn, fp, fn, tp, final_beneficio)
             logger.info(f"Mejor α = {meta['alpha']:.3f} | Mejor threshold = {meta['threshold']:.3f}")
 
+            # Guardado completo del ensemble
             save_path = model_save_root / f"{label_name}_ENSEMBLE_FINAL.joblib"
             joblib.dump({
                 "model": final_ensemble,
                 "model_alarm": model_alarm,
                 "model_context": model_context,
-                "metadata": {**meta, "label": label_name},
+                "metadata": {
+                    **meta,
+                    "label": label_name,
+                    "costeN": int(costeN),
+                    "costeP": int(costeP),
+                    "confusion_matrix": [int(tn), int(fp), int(fn), int(tp)],
+                    "tn": int(tn),
+                    "fp": int(fp),
+                    "fn": int(fn),
+                    "tp": int(tp),
+                },
                 "config_snapshot": cfg
             }, save_path)
             logger.info(f"Ensemble guardado → {save_path.name}")
@@ -308,6 +327,9 @@ def train_and_select_models(coded_data: Union[Tuple[Any], Tuple[Tuple[Any], Tupl
 
             y_train_lab = y_train[:, labels_cfg.index(label_name)]
             y_test_lab = y_test[:, labels_cfg.index(label_name)]
+
+            costeN = cfg["training"]["cost"].get(label_name, {"neg": 1})["neg"]
+            costeP = cfg["training"]["cost"].get(label_name, {"pos": 3})["pos"]
 
             for model_block in cfg["training"]["models"]:
                 if not model_block.get("enabled", False):

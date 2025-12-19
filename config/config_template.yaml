@@ -1,59 +1,67 @@
-# config/config_20251121.yaml
+# config_template.yaml
+# Plantilla de configuración para el pipeline de detección de errores humanos en alarmas SOC
+# Copia este archivo y renómbralo (ej: config_escalada_20251219.yaml) para crear una nueva ejecución.
+# Todos los parámetros están explicados con su propósito, valores típicos y posibles alternativas.
+
 session:
-  date: "20251121-172455"
-  verbose: true
+  date: "20251219-120000"  # Fecha y hora de la ejecución (formato YYYYMMDD-HHMMSS). Usado para versioning automático.
+  verbose: true            # Si true, muestra logs detallados durante la ejecución (útil para depuración).
 
 paths:
-  data_raw: "data/interim/raw/dataset_2025_febrero.csv"
-  weights: "sample_weight_dinamic_expertise"
-  model_root: "models/uc3m_model/"
-  subversion: "20251121-172455"
+  data_raw: "data/interim/raw/dataset_2025_febrero.csv"  # Ruta completa al archivo CSV con las alarmas crudas.
+  weights: "sample_weight_dinamic_expertise"             # Nombre de la columna con pesos de muestra (si existe; si no, ignora).
+  model_root: "models/uc3m_model/"                       # Directorio raíz donde se guardan todos los modelos entrenados.
+  subversion: "20251219-120000"                          # Subversión del experimento (debe coincidir con session.date).
 
 data:
-  labels: ["escalada"]               # o ["escalada", "reportado"]
-  timestamp_col: "@timestamp0"
-  time_format: "%Y-%m-%d %H:%M:%S"
-  months_train: 12
-  months_test: 4
-  date_ref: "last"                    # o "2025-09-30"
+  labels: ["escalada"]  # Etiquetas objetivo a predecir. Opciones:
+                        # - ["escalada"]
+                        # - ["reportado"]
+                        # - ["escalada", "reportado"] (entrena modelos multitarea)
+  timestamp_col: "@timestamp0"     # Nombre de la columna con la marca temporal de cada alarma.
+  time_format: "%Y-%m-%d %H:%M:%S" # Formato exacto del timestamp (para parsing correcto).
+  months_train: 12                 # Número de meses usados para el conjunto de entrenamiento.
+  months_test: 4                   # Número de meses usados para el conjunto de test.
+  date_ref: "last"                 # "last" = usa los últimos meses disponibles.
+                                   # Alternativa: fecha fija, ej: "2025-09-30" (para reproducibilidad absoluta).
 
 preprocessing:
-  drop_titulo: ["lucia", "cert-eu"]
-  projects_drop: ["insta", "onodajunjiro", "savonlinna", "savonlinna_pre"]
+  drop_titulo: ["lucia", "cert-eu"]  # Palabras clave en el título que identifican alarmas ruido (se eliminan).
+  projects_drop: ["insta", "onodajunjiro", "savonlinna", "savonlinna_pre"]  # Proyectos a excluir del análisis (ruido o irrelevantes).
   uniform:
-    enabled: true
-    mode: "dynamic"
-    weight_positive: 1
+    enabled: true          # Activa reequilibrio de clases durante entrenamiento.
+    mode: "dynamic"        # "dynamic" = pesos basados en expertise del analista; otras opciones posibles en código.
+    weight_positive: 1     # Peso relativo para la clase positiva (ajusta desbalance).
   feature_selection:
-    alarm_features: true   # ← características estáticas del evento (título, severidad, AlertLevel, etc.)
-    context_features: true # ← solo las estadísticas contextuales (ctx_*)
-  
+    alarm_features: true   # Incluye features estáticas del evento (título, NLP, severidad, AlertLevel, etc.).
+    context_features: true # Incluye features contextuales temporales (estadísticas ctx_*).
+
   contextual:
-      # Activa o desactiva completamente el cálculo de features contextuales.
-      enabled: true
-      # Ventana de tiempo principal para todas las estadísticas rodantes (rolling stats).
-      # Ejemplos: "60min", "1h", "30min", etc.
-      window: "2h" # "1h" # "30min" 
-      
-      # -------------------------------------------------------------------------
-      # ENTITY-SPECIFIC STATS (Configuración leída por 'stats_cfg' en el código)
-      # 
-      # Se define la lógica y las estadísticas a calcular para cada tipo de entidad.
-      # -------------------------------------------------------------------------
-      
-      tramitador_stats:
+    enabled: true                         # Activa/desactiva todo el cálculo de features contextuales.
+    window: "2h"                          # Ventana temporal principal para rolling statistics. Ejemplos: "30min", "1h", "2h".
+    rolling_closed:
+      count_stats: "left"                 # "left" = excluye la alarma actual (evita data leakage en conteos y estadísticas de carga).
+      interarrival_stats: "right"         # "right" = incluye el timestamp actual (necesario para calcular diferencias temporales).
+
+    # -------------------------------------------------------------------------
+    # ENTITY-SPECIFIC STATS (Configuración leída por 'stats_cfg' en el código)
+    # 
+    # Se define la lógica y las estadísticas a calcular para cada tipo de entidad.
+    # -------------------------------------------------------------------------
+  
+    tramitador_stats:
         # Si calcular features por tramitador.
         enabled: true
         
         # Estadísticas a calcular para la serie de CONTEO de alarmas de esta entidad.
         # Resultado: ctx_tramitador_count_mean, ctx_tramitador_count_std, etc.
-        # count: [] # ["count", "mean", "std", "median", "max", "min"]  # ["count"] # 
         count: [] # ["max"] # ["count", "mean", "std", "median", "max", "min"]  # ["count"] # 
         
         # Estadísticas a calcular para la serie de INTER-LLEGADA (diferencia temporal, dt).
         # Resultado: ctx_tramitador_interarrival_mean, ctx_tramitador_interarrival_std, etc.
         # interarrival: ["mean", "std", "median", "max", "min"] # [] # 
-        interarrival: ["mean", "std", "median", "min"] # [] # 
+        # Escalado : []
+        interarrival: ["mean", "std", "median", "min", "count", "max"]  
         
         # Si incluir estadísticas desagregadas por severidad (requiere datos de severidad).
         include_severity: false
@@ -61,304 +69,256 @@ preprocessing:
         # Si aplicar la transformación log(1+x) a las variables de CONTEO, SEVERIDAD e INTER-LLEGADA.
         # Recomendado para manejar asimetría (skewness).
         log_transform_counts: false 
-      
-      proyecto_stats:
+  
+    proyecto_stats:
         enabled: false
-        count: [] # ["count", "max", "std"] # , "median", "max", "min"]  # ["count"] # 
-        # interarrival: ["mean", "std", "median", "min"] # [] #  # No calcular inter-llegada para proyectos
-        include_severity: false
-        log_transform_counts: false
-      
-      soc_stats:
-        # La entidad 'soc' debe ser procesada con todas las alarmas disponibles,
-        # actuando como las estadísticas GLOBALES (sin discriminación por tramitador/proyecto).
-        enabled: false
-        count: ["count", "mean", "std", "median", "max", "min"]  # ["mean"]
-        interarrival: ["mean", "std", "median", "max", "min"] # [] 
+        count: ["count", "mean", "std", "median", "max", "min"] 
+        interarrival: ["mean", "std", "median", "min"] # [] #  # No calcular inter-llegada para proyectos
         include_severity: true
         log_transform_counts: true
+  
+    soc_stats:
+        # La entidad 'soc' debe ser procesada con todas las alarmas disponibles,
+        # actuando como las estadísticas GLOBALES (sin discriminación por tramitador/proyecto).
+        # Escalado : false
+        enabled: false
+        count: ["count", "mean", "std", "median", "max", "min"]  # ["mean"]
+        interarrival: ["mean", "std", "median", "min"] # [] 
+        include_severity: true
+        log_transform_counts: true
+
+    # -------------------------------------------------------------------------
+    # Extra features (Configuración leída por 'extra_cfg' en el código)
+    # 
+    # Flags que controlan funcionalidades complementarias (no estadísticas base).
+    # -------------------------------------------------------------------------
     
-      # -------------------------------------------------------------------------
-      # Extra features (Configuración leída por 'extra_cfg' en el código)
-      # 
-      # Flags que controlan funcionalidades complementarias (no estadísticas base).
-      # -------------------------------------------------------------------------
-      extra_features:
-        
-        # Parámetro opcional: Límite superior (clipping) para el tiempo de inter-llegada en segundos.
-        max_interarrival_s: 3600 # (1 horas)
-        
-        multiscale_windows:
-          # Si calcular conteos en ventanas corta y larga (y su ratio).
-          enabled: false
-          # Ventana corta
-          short: "10min"
-          # Ventana larga
-          long: "4h"
+    extra_features:
+      max_interarrival_s: 3600             # Límite superior (clip) para tiempos entre alarmas (en segundos; evita valores extremos).
+      multiscale_windows:
+        enabled: true
+        short: "30min"                     # Ventana corta para cálculo de ratio multiescala.
+        long: "4h"                         # Ventana larga para cálculo de ratio multiescala.
 
 encoding:
-  binary_type: "PlusMinusOne"
-  normalization: "Standard" #  "MinMaxOne" #  
-  nlp_encoders: ["CNNmulti512", "SWIVEL20"]
-  bincat_dict: {"schedule_L1": "24x7"}
+  binary_type: "PlusMinusOne"             # Codificación de variables binarias: "PlusMinusOne" = -1/1, alternativa "OneZero".
+  normalization: "Standard"               # Normalización de numéricas: "Standard" (z-score) o "MinMaxOne".
+  nlp_encoders: ["CNNmulti512", "SWIVEL20"]  # Modelos de embedding para campos de texto.
+  bincat_dict: {"schedule_L1": "24x7"}    # Mapeos especiales para variables binarias/categóricas.
 
 features:
-  binary: ["schedule_L1", "srcip_exists", "dstip_exists", "srcip_public", "dstip_public"]
-  numeric: ["AlertLevel"]
+  binary: ["schedule_L1", "srcip_exists", "dstip_exists", "srcip_public", "dstip_public"]  # Variables binarias a codificar.
+  numeric: ["AlertLevel"]                 # Variables numéricas a normalizar.
   categorical: ["proyecto", "severidad", "srccountry", "dstcountry", "user_str", "protocol_str", "status_str", "use_case_id"]
   nlp:
-    - ["titulo_investigacion", "use_case_name", "url_str", "id_str"]
-    - ["extra_data_str", "action_str", "fuente"]
-    - ["alert_name"]
+    - ["titulo_investigacion", "use_case_name", "url_str", "id_str"]   # Grupo 1 de campos texto para NLP.
+    - ["extra_data_str", "action_str", "fuente"]                       # Grupo 2.
+    - ["alert_name"]                                                   # Grupo 3.
 
 training:
-  n_simus: 3
-  model_selection: "conf"       # "conf" o "ind"
+  n_simus: 3                              # Número de repeticiones para estimar estabilidad del beneficio.
+  model_selection: "conf"                 # "conf" = selecciona por beneficio medio (estable); "ind" = por pico máximo.
   cost:
-    escalada: {neg: 1, pos: 3}
-    reportado: {neg: 2, pos: 1}
-    
-  # -------------------------------------------------------------------------
-  # Modo de entrenamiento
-  # -------------------------------------------------------------------------
-  feature_mode: "ensemble"        # "global" → modelo único con todas las columnas
-                                  # "ensemble" → dos modelos independientes + ensemble
+    escalada: {neg: 1, pos: 1}            # Costes para etiqueta "escalada": neg = coste FP, pos = coste FN.
+    reportado: {neg: 1, pos: 1}           # Costes para "reportado" ({neg: 2, pos: 1} FP más caro que FN).
 
-  # -------------------------------------------------------------------------
-  # Configuración del ensemble (solo activo si feature_mode: "ensemble")
-  # -------------------------------------------------------------------------
+  feature_mode: "ensemble"                # "global" = modelo único con todas las features.
+                                          # "ensemble" = dos modelos independientes (alarm + context) + combinación óptima.
+
   ensemble:
-    # ---------------------------------------------------------------------
-    # Modelos del Ensemble (Referencia a 'training: models' por nombre)
-    # ---------------------------------------------------------------------
-    alarm_model_name: "MLPBayesBinW"  # "LGBMClassifier" #  # Modelo para Alarm Features
-    context_model_name: "LGBMClassifier" # Modelo para Context Features
-        
-    # ---------------------------------------------------------------------
-    # Peso del modelo alarm_features (α ∈ [0.0, 1.0])
-    # ---------------------------------------------------------------------
-    alpha:                        # Peso del modelo alarm_features (α ∈ [0.0, 1.0])
-      value: 0.75                 # ← valor usado si optimize: false
-      optimize: true              # ← si true, ignora value y barre el rango
+    alarm_model_name: "LGBMClassifier"    # Modelo usado para la rama de features estáticas (alarm).
+    context_model_name: "LGBMClassifier"  # Modelo usado para la rama de features contextuales.
+    alpha:
+      value: 0.75                         # Valor fijo de α si optimize = false.
+      optimize: true                      # Si true, busca el α óptimo en el rango definido.
       start: 0.0
       stop: 1.0
-      steps: 21                   # → 21 valores: 0.00, 0.05, ..., 1.00
+      steps: 21                           # Número de valores evaluados (paso = 0.05).
+    threshold:
+      value: 0.42                         # Valor fijo si optimize = false.
+      optimize: true
+      start: 0.10
+      stop: 0.90
+      steps: 81                           # Paso = 0.01.
+    selection_criteria: "max_beneficio"   # Criterio de selección: "max_beneficio" o "min_fn" (prioriza cero falsos negativos).
 
-    # ---------------------------------------------------------------------
-    # Umbral de decisión final
-    # ---------------------------------------------------------------------
-    threshold:                    # Umbral de decisión final
-      value: 0.42                 # ← valor usado si optimize: false
-      optimize: true              # ← si true, ignora value y barre el rango
-      start: 0.20
-      stop: 0.80
-      steps: 61                   # → 61 valores: paso 0.01
+models:
+  # ------------------------------------------------------------------
+  # 1. Random Forest
+  # ------------------------------------------------------------------
+  - name: "RandomForestClassifier"
+    enabled: true
+    class: "sklearn.ensemble.RandomForestClassifier"
+    params:
+      n_jobs: -1
+      class_weight: "balanced"
+      random_state: 42
+    grid:
+      n_estimators: [200, 400]
+      max_depth: [null, 30]
+      min_samples_split: [2, 5]
 
-    # ---------------------------------------------------------------------
-    # Criterio para elegir la mejor combinación
-    # ---------------------------------------------------------------------
-    selection_criteria: "max_beneficio"   # "max_beneficio" o "min_fn" (prioriza FN=0)
-    
-  models:
-    # ------------------------------------------------------------------
-    # 1. Random Forest
-    # ------------------------------------------------------------------
-    - name: "RandomForestClassifier"
-      enabled: false
-      class: "sklearn.ensemble.RandomForestClassifier"
-      params:
-        n_jobs: -1
-        class_weight: "balanced"
-        random_state: 42
-      grid:
-        n_estimators: [200, 400]
-        max_depth: [null, 30]
-        min_samples_split: [2, 5]
+  # ------------------------------------------------------------------
+  # 2. LightGBM
+  # ------------------------------------------------------------------
+  - name: "LGBMClassifier"
+    enabled: true
+    class: "lightgbm.LGBMClassifier"
+    params:
+      boosting_type: "gbdt"
+      max_depth: -1
+      force_col_wise: true
+      verbosity: -1
+      random_state: 42
+      n_jobs: 1    
+      is_unbalance: true
+    grid:        
+      n_estimators: [100, 150]          # Valores que han mostrado buenos resultados en ambos casos
+      learning_rate: [0.1]             # Valor consistentemente óptimo
+      num_leaves: [50, 63]            # 50 para el máximo sin contexto, 63 para los mejores resultados con contexto
+      subsample: [0.8, 0.9, 1.0]    # Valores que han aparecido en las mejores configuraciones
+      colsample_bytree: [1.0]        # Valor presente en las mejores configuraciones
+      min_child_samples: [20, 30]   # 20 para máximo sin contexto, 30 para mejores resultados con contexto
 
-    # ------------------------------------------------------------------
-    # 2. LightGBM
-    # ------------------------------------------------------------------
-    - name: "LGBMClassifier"
-      enabled: true
-      class: "lightgbm.LGBMClassifier"
-      params:
-        boosting_type: "gbdt"
-        max_depth: -1
-        force_col_wise: true
-        verbosity: -1
-        random_state: 42
-        n_jobs: 1    
-        is_unbalance: true
-      grid:
-        # n_estimators: [100, 250] # , 400]
-        # learning_rate: [0.05, 0.1]
-        # num_leaves: [31, 50, 63]
-        # subsample: [0.8, 1.0]
-        # colsample_bytree: [0.8, 1.0]
-        # min_child_samples: [20, 50]
-        
-        ## n_estimators: [100]  # ← Fijo en el valor más frecuente en tops (reduce ×2)
-        ## learning_rate: [0.1]  # ← Fijo en el óptimo universal (reduce ×2)
-        ## num_leaves: [50, 63]  # ← Solo los ganadores (reduce de 3 a 2)
-        ## subsample: [0.8, 1.0]  # ← Mantiene diversidad
-        ## colsample_bytree: [0.8, 1.0]  # ← Mantiene diversidad
-        ## min_child_samples: [20, 50]  # ← Fijo en el valor más estable de tus logs (reduce ×2)
-        
-        ### n_estimators: [100, 150]              # Mantener fijo (óptimo observado)
-        ### learning_rate: [0.1]                  # Mantener fijo (óptimo observado)
+  # ------------------------------------------------------------------
+  # 3. Logistic Regression (solver estándar)
+  # ------------------------------------------------------------------
+  - name: "LogisticRegression"
+    enabled: false
+    class: "sklearn.linear_model.LogisticRegression"
+    params:
+      random_state: 42
+      class_weight: "balanced"      # reequilibrio automático
+      max_iter: 1000
+      n_jobs: 1                     # ← Evita el warning con liblinear
+    grid:
+      C: [0.01, 0.1, 1.0, 10.0]
+      # Combinaciones válidas según solver
+      penalty: ["l1"]
+      # solver: ["saga"]  # Soporta L1 y es eficiente para datasets grandes
       
-        # Espacio reducido pero con mayor énfasis en regularización
-        ### num_leaves: [31, 50, 63]             # Reducir desde 75, más controlado
-        ### min_child_samples: [20, 30, 50]     # Eliminar 10, que favorece sobreajuste
-        ### max_depth: [-1, 6, 8]               # Eliminar profundidades mayores (12,16)
-        
-        n_estimators: [100, 150]          # Valores que han mostrado buenos resultados en ambos casos
-        learning_rate: [0.1]             # Valor consistentemente óptimo
-        num_leaves: [50, 63]            # 50 para el máximo sin contexto, 63 para los mejores resultados con contexto
-        subsample: [0.8, 0.9, 1.0]    # Valores que han aparecido en las mejores configuraciones
-        colsample_bytree: [1.0]        # Valor presente en las mejores configuraciones
-        min_child_samples: [20, 30]   # 20 para máximo sin contexto, 30 para mejores resultados con contexto
+      # penalty: ["l1", "l2"]
+      # solver: ["liblinear", "saga"]   # ← saga soporta l1 y l2
+      solver: ["liblinear"] # → solo l1/l2
+      # solver: ["saga"]    # → l1/l2/elasticnet
+      # solver: ["sag"]     # → solo l2
+      
+  # ------------------------------------------------------------------
+  # 4. Logistic Regression con SGD (útil para datasets muy grandes)
+  # ------------------------------------------------------------------
+  - name: "SGDClassifier_LR"
+    enabled: true
+    class: "sklearn.linear_model.SGDClassifier"
+    params:
+      random_state: 42
+      n_jobs: -1
+      loss: "log_loss"
+      learning_rate: "optimal"
+      early_stopping: false
+      class_weight: "balanced"
+    grid:
+      penalty: ["l1", "l2", "elasticnet"]
+      alpha: [0.0001, 0.001]
+      l1_ratio: [0.15, 0.5]         # solo se usa cuando penalty='elasticnet'
+
+  # ------------------------------------------------------------------
+  # 5. XGBoost 
+  # ------------------------------------------------------------------
+  - name: "XGBClassifier"
+    enabled: true
+    class: "xgboost.XGBClassifier"
+    params:
+      eval_metric: "logloss"
+      random_state: 42
+      n_jobs: 1
+      tree_method: "hist"
+    grid:
+      scale_pos_weight: ["auto"]             # Workaround for balanced classification
+      n_estimators: [100, 250, 400]
+      learning_rate: [0.05, 0.1]
+      max_depth: [6]
+      subsample: [0.8, 1.0]
+      colsample_bytree: [0.8, 1.0]
+      min_child_weight: [1, 10]
+      gamma: [0, 0.1]
+      
+  # ------------------------------------------------------------------
+  # 6. MLPClassifier (Red Neuronal Profunda - Deep Neural Network)
+  # ------------------------------------------------------------------
+  - name: "MLPClassifier"
+    enabled: false
+    class: "sklearn.neural_network.MLPClassifier"
+    params:
+      # Usar una arquitectura potente pero probar con la más pequeña del grid para velocidad
+      hidden_layer_sizes: (64) 
+      activation: "relu"
+      solver: "adam"
+      alpha: 0.0001
+      learning_rate: "adaptive"
+      max_iter: 500
+      early_stopping: true
+      n_iter_no_change: 20
+      random_state: 42
+      # Aumentar el tamaño del batch para acelerar el cálculo del gradiente (requiere más RAM)
+      batch_size: 256 # 
+    grid:
+      # Grid Mínimo: Solo buscar el tamaño de la capa (dos opciones) y una tasa de aprendizaje.
+      hidden_layer_sizes: 
+        - [64]
+        - [512, 256] # Arquitectura más profunda para probar el rendimiento
+      # learning_rate_init: [0.001, 0.01] # Mantenerlo para la búsqueda
+      alpha: [0.001] # Fijar a un solo valor de regularización (reduce el grid a 2 combinaciones)
+      
+  # ------------------------------------------------------------------
+  # 7. LinearSVC
+  # ------------------------------------------------------------------
+  - name: "LinearSVC"
+    enabled: true
+    class: "sklearn.svm.LinearSVC"
+    params:
+      random_state: 42
+      class_weight: "balanced"  # Para manejar el desbalance
+      max_iter: 3000           # Iteraciones máximas
+      tol: 0.0001               # Tolerancia para convergencia
+    grid:
+      C: [0.01, 0.1, 1.0]
   
+  # Opcional: versión más rápida de LogisticRegression con L2 para comparación
+  # ------------------------------------------------------------------
+  - name: "LogisticRegression_L2"
+    enabled: true  # Puede habilitarse para comparación más rápida
+    class: "sklearn.linear_model.LogisticRegression"
+    params:
+      random_state: 42
+      class_weight: "balanced"
+      max_iter: 3000          # Mucho más rápido con L2
+      tol: 0.0001
+      n_jobs: 1
+    grid:
+      C: [0.01, 0.1, 1.0, 10, 100]
+      penalty: ["l2"]
+      solver: ["lbfgs"]     # Solver más rápido para L2
 
-    # ------------------------------------------------------------------
-    # 3. Logistic Regression (solver estándar)
-    # ------------------------------------------------------------------
-    - name: "LogisticRegression"
-      enabled: false
-      class: "sklearn.linear_model.LogisticRegression"
-      params:
-        random_state: 42
-        class_weight: "balanced"      # reequilibrio automático
-        max_iter: 1000
-        n_jobs: 1                     # ← Evita el warning con liblinear
-      grid:
-        C: [0.01, 0.1, 1.0, 10.0]
-        # Combinaciones válidas según solver
-        penalty: ["l1"]
-        # solver: ["saga"]  # Soporta L1 y es eficiente para datasets grandes
-        
-        # penalty: ["l1", "l2"]
-        # solver: ["liblinear", "saga"]   # ← saga soporta l1 y l2
-        solver: ["liblinear"] # → solo l1/l2
-        # solver: ["saga"]    # → l1/l2/elasticnet
-        # solver: ["sag"]     # → solo l2
-        
-    # ------------------------------------------------------------------
-    # 4. Logistic Regression con SGD (útil para datasets muy grandes)
-    # ------------------------------------------------------------------
-    - name: "SGDClassifier_LR"
-      enabled: false
-      class: "sklearn.linear_model.SGDClassifier"
-      params:
-        random_state: 42
-        n_jobs: -1
-        loss: "log_loss"
-        learning_rate: "optimal"
-        early_stopping: false
-        class_weight: "balanced"
-      grid:
-        penalty: ["l1", "l2", "elasticnet"]
-        alpha: [0.0001, 0.001]
-        l1_ratio: [0.15, 0.5]         # solo se usa cuando penalty='elasticnet'
-
-    # ------------------------------------------------------------------
-    # 5. XGBoost (lo mantengo por si quieres compararlo directamente)
-    # ------------------------------------------------------------------
-    - name: "XGBClassifier"
-      enabled: false
-      class: "xgboost.XGBClassifier"
-      params:
-        eval_metric: "logloss"
-        random_state: 42
-        n_jobs: 1
-        tree_method: "hist"
-      grid:
-        scale_pos_weight: ["auto"]             # Workaround for balanced classification
-        n_estimators: [100, 250, 400]
-        learning_rate: [0.05, 0.1]
-        max_depth: [6]
-        subsample: [0.8, 1.0]
-        colsample_bytree: [0.8, 1.0]
-        min_child_weight: [1, 10]
-        gamma: [0, 0.1]
-        
-    # ------------------------------------------------------------------
-    # 6. MLPClassifier (Red Neuronal Profunda - Deep Neural Network)
-    # ------------------------------------------------------------------
-    - name: "MLPClassifier"
-      enabled: false
-      class: "sklearn.neural_network.MLPClassifier"
-      params:
-        # Usar una arquitectura potente pero probar con la más pequeña del grid para velocidad
-        hidden_layer_sizes: (64) 
-        activation: "relu"
-        solver: "adam"
-        alpha: 0.0001
-        learning_rate: "adaptive"
-        max_iter: 500
-        early_stopping: true
-        n_iter_no_change: 20
-        random_state: 42
-        # Aumentar el tamaño del batch para acelerar el cálculo del gradiente (requiere más RAM)
-        batch_size: 256 # 
-      grid:
-        # Grid Mínimo: Solo buscar el tamaño de la capa (dos opciones) y una tasa de aprendizaje.
-        hidden_layer_sizes: 
-          - [64]
-          - [512, 256] # Arquitectura más profunda para probar el rendimiento
-        # learning_rate_init: [0.001, 0.01] # Mantenerlo para la búsqueda
-        alpha: [0.001] # Fijar a un solo valor de regularización (reduce el grid a 2 combinaciones)
-        
-    # ------------------------------------------------------------------
-    # 7. LinearSVC
-    # ------------------------------------------------------------------
-    - name: "LinearSVC"
-      enabled: false
-      class: "sklearn.svm.LinearSVC"
-      params:
-        random_state: 42
-        class_weight: "balanced"  # Para manejar el desbalance
-        max_iter: 3000           # Iteraciones máximas
-        tol: 0.0001               # Tolerancia para convergencia
-      grid:
-        C: [0.01, 0.1, 1.0]
-    
-    # Opcional: versión más rápida de LogisticRegression con L2 para comparación
-    # ------------------------------------------------------------------
-    - name: "LogisticRegression_L2"
-      enabled: false  # Puede habilitarse para comparación más rápida
-      class: "sklearn.linear_model.LogisticRegression"
-      params:
-        random_state: 42
-        class_weight: "balanced"
-        max_iter: 3000          # Mucho más rápido con L2
-        tol: 0.0001
-        n_jobs: 1
-      grid:
-        C: [0.01, 0.1, 1.0, 10, 100]
-        penalty: ["l2"]
-        solver: ["lbfgs"]     # Solver más rápido para L2
-
-    - name: "MLPBayesBinW"
-      enabled: true
-      class: "libraries.mlpbayesian2.MLPBayesBinW"
-      params:
-        learning_rate_init: 0.0001
-        momentum: 0.9
-        learning_rate_inc: 1.05
-        learning_rate_dec: 2.0
-        update: "momentum"
-        type_batch: "representative"
-        type_init: "uniform"
-        warm_start: false
-        flag_evo: false
-        parzen_params: ["gauss", 1, 0]          # [tipo, ancho, offset]
-        class_prob: [0.5, 0.5]                  # será sobrescrito si quieres
-        n_epoch: 1000                           # número máximo de épocas
-        # n_batch: 250
-      grid:
-        layers_size: [[200]]                    # [1 capa con 100 neuronas]
-        # layers_size: [[100, 50], [200]]      # ← ejemplos para más capas
-        activations: [["relu", "identity"]]
-        drop_out: [[0.0, 0.2]]                # dropout por capa (lista vacía = sin dropout)
-        n_batch: [128] # , 256]
+  - name: "MLPBayesBinW"
+    enabled: true
+    class: "libraries.mlpbayesian2.MLPBayesBinW"
+    params:
+      learning_rate_init: 0.0001
+      momentum: 0.9
+      learning_rate_inc: 1.05
+      learning_rate_dec: 2.0
+      update: "momentum"
+      type_batch: "representative"
+      type_init: "uniform"
+      warm_start: false
+      flag_evo: false
+      parzen_params: ["gauss", 1, 0]          # [tipo, ancho, offset]
+      class_prob: [0.5, 0.5]                  # será sobrescrito si quieres
+      n_epoch: 1000                           # número máximo de épocas
+      # n_batch: 250
+    grid:
+      layers_size: [[200]]                    # [1 capa con 100 neuronas]
+      # layers_size: [[100, 50], [200]]      # ← ejemplos para más capas
+      activations: [["relu", "identity"]]
+      drop_out: [[0.0, 0.2]]                # dropout por capa (lista vacía = sin dropout)
+      n_batch: [128] # , 256]

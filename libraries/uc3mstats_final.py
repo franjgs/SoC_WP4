@@ -23,8 +23,6 @@ import numpy as np
 import logging
 logger = logging.getLogger(__name__)
 
-
-
 def _as_timedelta(x: Optional[str]) -> Optional[pd.Timedelta]:
     """Convert a string like '1h' or '10min' to pd.Timedelta, return None if x is falsy."""
     if not x:
@@ -56,6 +54,11 @@ def calculate_contextual_alarm_statistics(
     pd.DataFrame
         DataFrame with same number of rows, with contextual feature columns appended.
     """
+    
+    # Parse rolling closed policy
+    rolling_closed_cfg = config_section.get("rolling_closed", {})
+    closed_count = rolling_closed_cfg.get("count_stats", "left")      # default: left (seguro)
+    closed_inter = rolling_closed_cfg.get("interarrival_stats", "right")  # default: right (para diff)
 
     # Copy input and normalize timestamp
     df = df_alarms.copy()
@@ -95,16 +98,16 @@ def calculate_contextual_alarm_statistics(
         mw_long = None
 
     # Convenience: helper to compute rolling on an index-sorted series
-    def _rolling_on_index_count(series_indexed, window: pd.Timedelta, func_name: str):
+    def _rolling_on_index_count(series_indexed, window: pd.Timedelta, func_name: str, closed: str = "left"):
         """
         Given a pandas Series indexed by timestamp, return rolling aggregation
         using a time-based window (closed='left') and function name (mean,std,min,max,median,count).
         """
-        roll = series_indexed.rolling(window=window, closed="left")
+        roll = series_indexed.rolling(window=window, closed=closed)
         if func_name == "count":
             # El conteo de una serie log-transformada con np.log1p(x) no es muy informativo,
             # pero se usa para mantener la consistencia del API.
-            out = series_indexed.rolling(window=window, closed="left").count()
+            out = series_indexed.rolling(window=window, closed=closed).count()
         elif func_name == "mean":
             out = roll.mean()
         elif func_name == "std":
@@ -121,7 +124,7 @@ def calculate_contextual_alarm_statistics(
         # que no tiene elementos en la ventana serán NaN, que se convierten a 0 (aunque 
         # NaN en roll.std() ya se convierte a 0 en la implementación de pandas).
         return out.fillna(0)
-
+    
     # Core per-group computation
     def compute_for_group(group: pd.DataFrame, entity_name: str, stats_cfg: Dict, extra_cfg: Dict) -> pd.DataFrame:
         """
@@ -146,9 +149,9 @@ def calculate_contextual_alarm_statistics(
        
         log_transform_counts = stats_cfg.get("log_transform_counts", False)
        
-        # base_count_raw: Conteo de alarmas en la ventana rodante (RAW).
-        base_count_raw = g["id_alerta"].notnull().rolling(window=main_window, closed="left").count().fillna(0)
-       
+        # Conteos base (usamos closed_count para evitar leakage)
+        base_count_raw = g["id_alerta"].notnull().rolling(window=main_window, closed=closed_count).count().fillna(0)
+        
         # Determinar la serie base: aplicar log(x+1) si está configurado.
         if log_transform_counts:
             base_count = np.log1p(base_count_raw)
@@ -175,7 +178,7 @@ def calculate_contextual_alarm_statistics(
             rolling_stats_to_compute.remove("count")
        
         for stat in rolling_stats_to_compute:
-            out = _rolling_on_index_count(base_count, main_window, stat)
+            out = _rolling_on_index_count(base_count, main_window, stat, closed=closed_count)
             col = f"{prefix}_count_{stat}"
            
             if not log_transform_counts and stat in ("min", "max"):
@@ -209,7 +212,7 @@ def calculate_contextual_alarm_statistics(
            
             # 2c) Cálculo de estadísticas rodantes
             for stat in interarrival_stats_to_compute:
-                out = diffs_base.rolling(window=main_window, closed="both").agg(stat)  # both mejora. left -> solo pasado
+                out = diffs_base.rolling(window=main_window, closed=closed_inter).agg(stat)
                 col_name = f"{prefix}_interarrival_{stat}"
                
                 temp_series = pd.Series(np.nan, index=g.index)
@@ -225,9 +228,9 @@ def calculate_contextual_alarm_statistics(
         # 3) Ventanas Multiescala
         # -----------------------------------------------------------
         if mw_short is not None and mw_long is not None and extra_cfg.get("multiscale_windows", {}).get("enabled", False):
-            count_short_raw = g["id_alerta"].rolling(window=mw_short, closed="left").count().fillna(0)
-            count_long_raw = g["id_alerta"].rolling(window=mw_long, closed="left").count().fillna(0)
-           
+            count_short_raw = g["id_alerta"].rolling(window=mw_short, closed=closed_count).count().fillna(0)
+            count_long_raw = g["id_alerta"].rolling(window=mw_long, closed=closed_count).count().fillna(0)
+            
             if log_transform_counts:
                 count_short = np.log1p(count_short_raw)
                 count_long = np.log1p(count_long_raw)
@@ -265,8 +268,8 @@ def calculate_contextual_alarm_statistics(
                
                 # 4.1a) Conteo Base (RAW)
                 sev_mask = (g["severidad"] == sev).astype(int)
-                sev_count_raw = sev_mask.rolling(window=main_window, closed="left").sum().fillna(0)
-               
+                sev_count_raw = sev_mask.rolling(window=main_window, closed=closed_count).sum().fillna(0)
+                
                 # 4.1b) Transformación (Base)
                 if log_transform_counts:
                     sev_count_base = np.log1p(sev_count_raw)
@@ -278,7 +281,7 @@ def calculate_contextual_alarm_statistics(
                
                 # 4.1c) Cálculo de Estadísticas Rodantes (mean, std, max, etc.) del CONTEO
                 for stat in rolling_count_stats:
-                    out = _rolling_on_index_count(sev_count_base, main_window, stat)
+                    out = _rolling_on_index_count(sev_count_base, main_window, stat, closed=closed_count)
                     col_name = f"{prefix}_severity_{sev}_count_{stat}" # Etiquetado explícito como 'count'
                    
                     if not log_transform_counts and stat in ("min", "max"):
@@ -310,7 +313,7 @@ def calculate_contextual_alarm_statistics(
                    
                     # 4.2c) Cálculo de estadísticas rodantes de la INTER-LLEGADA
                     for stat in interarrival_stats_to_compute:
-                        out = diffs_base_sev.rolling(window=main_window, closed="left").agg(stat)
+                        out = diffs_base_sev.rolling(window=main_window, closed=closed_inter).agg(stat)
                         col_name = f"{prefix}_severity_{sev}_interarrival_{stat}" # Etiquetado explícito como 'interarrival'
                        
                         # Aplicar fillna específico

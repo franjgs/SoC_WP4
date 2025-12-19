@@ -32,12 +32,30 @@ warnings.filterwarnings("ignore", message="X does not have valid feature names")
 config_dir = PROJECT_ROOT / "config"
 config_candidates = list(config_dir.glob("config_*.yaml"))
 
-if not config_candidates:
-    logger.error("No se encontró ningún archivo de configuración en config/")
-    sys.exit(1)
+# ==================================================================
+# SELECCIÓN DE CONFIGURACIÓN
+# ==================================================================
+# Variable para elegir la configuración deseada
+# Opciones posibles:
+#   None          → usa la configuración más reciente (comportamiento automático)
+#   "escalada"    → selecciona el archivo que contenga "escalada" en el nombre
+#   "reportado"   → selecciona el archivo que contenga "reportado" en el nombre
 
-config_path = sorted(config_candidates, key=lambda p: p.stat().st_mtime, reverse=True)[0]
-logger.info(f"Usando configuración: {config_path.name}")
+LABEL_SELECCIONADA = "escalada"  # "escalada", "reportado" o None
+
+if LABEL_SELECCIONADA:
+    # Buscar configuraciones que contengan la etiqueta (insensible a mayúsculas)
+    possible_configs = [p for p in config_candidates if LABEL_SELECCIONADA.lower() in p.stem.lower()]
+    if not possible_configs:
+        logger.error(f"No se encontró ninguna configuración con la etiqueta '{LABEL_SELECCIONADA}'")
+        sys.exit(1)
+    # Si hay varias, usar la más reciente
+    config_path = sorted(possible_configs, key=lambda p: p.stat().st_mtime, reverse=True)[0]
+    logger.info(f"Configuración seleccionada por etiqueta '{LABEL_SELECCIONADA}': {config_path.name}")
+else:
+    # Comportamiento original: usar la más reciente de todas
+    config_path = sorted(config_candidates, key=lambda p: p.stat().st_mtime, reverse=True)[0]
+    logger.info(f"Usando configuración más reciente: {config_path.name}")
 
 with open(config_path, "r", encoding="utf-8") as f:
     cfg = yaml.safe_load(f)
