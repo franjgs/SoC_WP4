@@ -209,7 +209,7 @@ def calculate_contextual_alarm_statistics(
            
             # 2c) Cálculo de estadísticas rodantes
             for stat in interarrival_stats_to_compute:
-                out = diffs_base.rolling(window=main_window, closed="left").agg(stat)
+                out = diffs_base.rolling(window=main_window, closed="both").agg(stat)  # both mejora. left -> solo pasado
                 col_name = f"{prefix}_interarrival_{stat}"
                
                 temp_series = pd.Series(np.nan, index=g.index)
