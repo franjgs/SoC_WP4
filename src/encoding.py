@@ -2,29 +2,30 @@
 import os
 import logging
 import pickle
-from typing import Tuple, Any, Union
 import pandas as pd
 from libraries.uc3mcod2 import func_encoding2
 
 logger = logging.getLogger(__name__)
 
+
 def get_or_create_encoding(
-    df: pd.DataFrame = None,
-    split_idx: dict = None,
-    cfg: dict = None,
-    force_recompute: bool = False
-) -> Union[Tuple[Any], Tuple[Tuple[Any], Tuple[Any]]]:
+    df=None,
+    split_idx=None,
+    cfg=None,
+    force_recompute=False
+):
     """
-    Codifica el dataset según la configuración de feature_selection.
-    
-    Devuelve:
-      - Un solo coded_data si solo uno de los grupos está activo
-      - Dos coded_data independientes si ambos están activos (alarm + context)
-      
-    Parámetros
-    ----------
-    force_recompute : bool
-        Si True, fuerza la regeneración aunque exista caché
+    Encodes the dataset according to feature_selection.
+
+    Return formats:
+
+    1) feature_mode="global"
+       - no val: coded
+       - with val: (coded_sel, coded_final)
+
+    2) feature_mode="ensemble" (alarm + context)
+       - no val: (coded_alarm, coded_context)
+       - with val: ((coded_alarm_sel, coded_ctx_sel), (coded_alarm_final, coded_ctx_final))
     """
     if cfg is None:
         raise ValueError("cfg es obligatorio")
@@ -36,47 +37,62 @@ def get_or_create_encoding(
     if not use_alarm and not use_ctx:
         raise ValueError("Al menos uno de alarm_features o context_features debe estar activado")
 
-    # ==================================================================
-    # Caso ambos activos → devolvemos DOS coded_data independientes
-    # ==================================================================
-    # ==================================================================
-    # NUEVA LÓGICA: solo generamos dos coded_data si feature_mode == "ensemble"
-    # ==================================================================
     feature_mode = cfg["training"].get("feature_mode", "global")
 
+    # Decide if validation is enabled from cfg when split_idx is None (smart-skip path)
+    months_val = cfg.get("data", {}).get("months_val", 0)
+    cfg_has_val = (months_val is not None) and (int(months_val) > 0)
+
+    # If we have split_idx, val existence is determined by actual indices
+    split_has_val = isinstance(split_idx, dict) and ("val0" in split_idx) and split_idx["val0"] and len(split_idx["val0"]) > 0
+    has_val = split_has_val if split_idx is not None else cfg_has_val
+
+    # ------------------------------
+    # ENSEMBLE MODE: two encodings
+    # ------------------------------
     if feature_mode == "ensemble" and use_alarm and use_ctx:
         logger.info("MODO DUAL → generando dos codificaciones independientes")
-        
-        # 1. Solo alarm_features
+
+        # alarm-only cfg
         cfg_alarm = pickle.loads(pickle.dumps(cfg))
         cfg_alarm["preprocessing"]["feature_selection"]["context_features"] = False
         coded_alarm = _encode_single_group(df, split_idx, cfg_alarm, group_name="alarm", force_recompute=force_recompute)
 
-        # 2. Solo context_features
+        # context-only cfg
         cfg_context = pickle.loads(pickle.dumps(cfg))
         cfg_context["preprocessing"]["feature_selection"]["alarm_features"] = False
-        coded_context = _encode_single_group(df, split_idx, cfg_context, group_name="context", force_recompute=force_recompute)
+        coded_ctx = _encode_single_group(df, split_idx, cfg_context, group_name="context", force_recompute=force_recompute)
 
-        return coded_alarm, coded_context
+        # If no val => coded_alarm and coded_ctx are each a single coded_data list
+        if not has_val:
+            return coded_alarm, coded_ctx
 
-    # ==================================================================
-    # Caso único activo → codificación estándar
-    # ==================================================================
+        # If val => each is (sel, final) => reorder to ((alarm_sel, ctx_sel), (alarm_final, ctx_final))
+        alarm_sel, alarm_final = coded_alarm
+        ctx_sel, ctx_final = coded_ctx
+        return (alarm_sel, ctx_sel), (alarm_final, ctx_final)
+
+    # ------------------------------
+    # GLOBAL MODE: one encoding
+    # ------------------------------
     group = "alarm" if use_alarm else "context"
     logger.info(f"MODO ÚNICO → codificando solo grupo {group}")
     return _encode_single_group(df, split_idx, cfg, group_name=group, force_recompute=force_recompute)
 
 
-
 def _encode_single_group(
-    df: pd.DataFrame,
-    split_idx: dict,
-    cfg: dict,
-    group_name: str,
-    force_recompute: bool = False
-) -> Tuple[Any]:
+    df,
+    split_idx,
+    cfg,
+    group_name,
+    force_recompute=False
+):
     """
-    Codifica un solo grupo (alarm o context) con tu lógica original.
+    Encode a single group (alarm or context). Backward compatible:
+    - If no validation split: returns one coded_data (train/test).
+    - If validation split exists (months_val>0 or val0 present): returns (coded_sel, coded_final)
+        * coded_sel   : train/val  (val encoded as x_test)
+        * coded_final : train+val/test
     """
     paths_cfg = cfg["paths"]
     enc_cfg = cfg["encoding"]
@@ -84,22 +100,16 @@ def _encode_single_group(
     features_cfg = cfg["features"]
     labels = cfg["data"]["labels"]
 
-    # ------------------------------------------------------------------
-    # 1. Nombre del problema
-    # ------------------------------------------------------------------
+    # Problem name
     problem_name = "_".join([lbl[:3] for lbl in labels]) if len(labels) > 1 else labels[0][:3]
 
-    # ------------------------------------------------------------------
-    # 2. Tag de contexto → CORREGIDO: coherente con las features realmente usadas
-    # ------------------------------------------------------------------
+    # Context tag
     contextual_cfg = prep_cfg.get("contextual", {})
     use_ctx_features = prep_cfg["feature_selection"].get("context_features", True)
 
     if not use_ctx_features:
-        # Caso: solo alarm_features → forzamos _no_context (aunque contextual esté enabled)
         context_tag = "_no_context"
     else:
-        # Caso: sí usamos contexto → calculamos el tag real
         if not contextual_cfg.get("enabled", False):
             context_tag = "_no_context"
         else:
@@ -118,38 +128,57 @@ def _encode_single_group(
             window_prefix = f"{total_minutes // 60}h" if total_minutes >= 60 else f"{total_minutes}min"
             context_tag = f"_{window_prefix}_{'+'.join(parts)}"
 
-    # ------------------------------------------------------------------
-    # 3. Nombre del archivo → ahora será único para cada caso
-    # ------------------------------------------------------------------
+    # Paths
     suffix = "" if group_name == "alarm" else "_CTXONLY"
     dataset_name = os.path.basename(paths_cfg["data_raw"]).replace(".csv", "")
-    coding_filename = f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}.pkl"
     coding_dir = os.path.join(paths_cfg["model_root"], "encoding")
     os.makedirs(coding_dir, exist_ok=True)
-    coding_path = os.path.join(coding_dir, coding_filename)
 
-    # ------------------------------------------------------------------
-    # 4. Caché (respeta force_recompute y reset_all)
-    # ------------------------------------------------------------------
-    if os.path.exists(coding_path) and not cfg.get("reset_all", False) and not force_recompute:
-        logger.info(f"Caché encontrada [{group_name}] → {coding_path}")
-        with open(coding_path, "rb") as f:
-            return pickle.load(f)
+    coding_path_single = os.path.join(
+        coding_dir,
+        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}.pkl"
+    )
+    coding_path_sel = os.path.join(
+        coding_dir,
+        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}_SEL.pkl"
+    )
+    coding_path_final = os.path.join(
+        coding_dir,
+        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}_FINAL.pkl"
+    )
 
-    # ------------------------------------------------------------------
-    # 5. Generación desde cero
-    # ------------------------------------------------------------------
+    # Decide if validation is enabled:
+    months_val = cfg.get("data", {}).get("months_val", 0)
+    cfg_has_val = (months_val is not None) and (int(months_val) > 0)
+    split_has_val = isinstance(split_idx, dict) and ("val0" in split_idx) and split_idx["val0"] and len(split_idx["val0"]) > 0
+    has_val = split_has_val if split_idx is not None else cfg_has_val
+
+    # Cache loading
+    cache_allowed = (not cfg.get("reset_all", False)) and (not force_recompute)
+    if cache_allowed:
+        if has_val:
+            if os.path.exists(coding_path_sel) and os.path.exists(coding_path_final):
+                logger.info(f"Caché encontrada [{group_name}] → SEL:{coding_path_sel} | FINAL:{coding_path_final}")
+                with open(coding_path_sel, "rb") as f:
+                    coded_sel = pickle.load(f)
+                with open(coding_path_final, "rb") as f:
+                    coded_final = pickle.load(f)
+                return coded_sel, coded_final
+        else:
+            if os.path.exists(coding_path_single):
+                logger.info(f"Caché encontrada [{group_name}] → {coding_path_single}")
+                with open(coding_path_single, "rb") as f:
+                    return pickle.load(f)
+
+    # If no df/split_idx, we can't build from scratch (smart-skip expects this)
     if df is None or split_idx is None:
-        raise FileNotFoundError(f"No hay datos para generar codificación de grupo '{group_name}'")
+        if has_val:
+            raise FileNotFoundError(f"No cache SEL/FINAL for group '{group_name}'")
+        raise FileNotFoundError(f"No cache encoding for group '{group_name}'")
 
-    logger.info(f"Generando codificación para grupo '{group_name}' → {coding_path}")
-
-    # ==================================================================
-    # Selección de features según grupo
-    # ==================================================================
+    # Feature selection by group
     use_alarm = cfg["preprocessing"]["feature_selection"].get("alarm_features", True)
     use_ctx = cfg["preprocessing"]["feature_selection"].get("context_features", True)
-
     if group_name == "context":
         use_alarm = False
 
@@ -175,29 +204,71 @@ def _encode_single_group(
         "fuente", "weight"
     ] + [f"Label{i}" for i in range(len(labels))]
 
-    # ------------------------------------------------------------------
-    # 6. Codificación real
-    # ------------------------------------------------------------------
-    coded_data = func_encoding2(
+    # Encoding without validation: single
+    if not has_val:
+        logger.info(f"Generando codificación para grupo '{group_name}' → {coding_path_single}")
+        coded_single = func_encoding2(
+            df_alarms=df,
+            features=features,
+            bincat_dict=enc_cfg.get("bincat_dict", {}),
+            split_idx={"train0": split_idx["train0"], "test0": split_idx["test0"]},
+            binary_type=enc_cfg.get("binary_type", "PlusMinusOne"),
+            normalization=enc_cfg.get("normalization", "Standard"),
+            num_folds=1,
+            text_enc=enc_cfg.get("nlp_encoders", []) if use_alarm else [],
+            feats2keep=feats2keep,
+            data_out_path=None,
+            model_path=os.path.join(paths_cfg["model_root"], "encoders"),
+            subversion=paths_cfg["subversion"],
+        )
+        with open(coding_path_single, "wb") as f:
+            pickle.dump(coded_single, f)
+        logger.info(f"Codificación generada [{group_name}] → {coding_path_single}")
+        return coded_single
+
+    # Encoding with validation: SEL and FINAL
+    def _merge(a, b):
+        return list(a) + list(b)
+
+    split_sel = {"train0": split_idx["train0"], "test0": split_idx["val0"]}
+    split_final = {"train0": _merge(split_idx["train0"], split_idx["val0"]), "test0": split_idx["test0"]}
+
+    logger.info(f"Generando codificación SEL (train/val) [{group_name}] → {coding_path_sel}")
+    coded_sel = func_encoding2(
         df_alarms=df,
         features=features,
         bincat_dict=enc_cfg.get("bincat_dict", {}),
-        split_idx=split_idx,
+        split_idx=split_sel,
         binary_type=enc_cfg.get("binary_type", "PlusMinusOne"),
         normalization=enc_cfg.get("normalization", "Standard"),
         num_folds=1,
         text_enc=enc_cfg.get("nlp_encoders", []) if use_alarm else [],
         feats2keep=feats2keep,
-        data_out_path=coding_path,
+        data_out_path=None,
         model_path=os.path.join(paths_cfg["model_root"], "encoders"),
         subversion=paths_cfg["subversion"],
     )
 
-    # ------------------------------------------------------------------
-    # 7. Guardado
-    # ------------------------------------------------------------------
-    with open(coding_path, "wb") as f:
-        pickle.dump(coded_data, f)
+    logger.info(f"Generando codificación FINAL (train+val/test) [{group_name}] → {coding_path_final}")
+    coded_final = func_encoding2(
+        df_alarms=df,
+        features=features,
+        bincat_dict=enc_cfg.get("bincat_dict", {}),
+        split_idx=split_final,
+        binary_type=enc_cfg.get("binary_type", "PlusMinusOne"),
+        normalization=enc_cfg.get("normalization", "Standard"),
+        num_folds=1,
+        text_enc=enc_cfg.get("nlp_encoders", []) if use_alarm else [],
+        feats2keep=feats2keep,
+        data_out_path=None,
+        model_path=os.path.join(paths_cfg["model_root"], "encoders"),
+        subversion=paths_cfg["subversion"],
+    )
 
-    logger.info(f"Codificación generada [{group_name}] → {coding_path}")
-    return coded_data
+    with open(coding_path_sel, "wb") as f:
+        pickle.dump(coded_sel, f)
+    with open(coding_path_final, "wb") as f:
+        pickle.dump(coded_final, f)
+
+    logger.info(f"Codificaciones generadas [{group_name}] → SEL:{coding_path_sel} | FINAL:{coding_path_final}")
+    return coded_sel, coded_final

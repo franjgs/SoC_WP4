@@ -957,7 +957,7 @@ class MLPBayesBinW(MLPnn):
         #coste += self.class_cost[1] * self.class_prob[0] * np.mean(intGeneralN(-ye[0,v1],self.parzen_params))
 
         coste = self.class_cost[0] * self.class_prob[0] * np.matmul(intGeneralN(ye[0,v0],self.parzen_params), sample_weight[v0])
-        coste += self.class_cost[1] * self.class_prob[0] * np.matmul(intGeneralN(-ye[0,v1],self.parzen_params), sample_weight[v1])
+        coste += self.class_cost[1] * self.class_prob[1] * np.matmul(intGeneralN(-ye[0,v1],self.parzen_params), sample_weight[v1])
 
         return coste
 

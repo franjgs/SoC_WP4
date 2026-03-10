@@ -1,5 +1,6 @@
 # src/utils.py
 import os
+import sys
 import logging
 from typing import List
 
@@ -8,18 +9,34 @@ from sklearn.metrics import confusion_matrix
 
 def setup_logging(level: int = logging.INFO) -> None:
     """
-    Configura el logging global del proyecto de forma consistente.
+    Configura el logging global del proyecto de forma consistente y resistente
+    a sobrescrituras por librerías externas.
     """
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)-15s | %(name)-12s | %(levelname)-8s | %(message)s",
+    root_logger = logging.getLogger()
+    root_logger.setLevel(level)
+
+    # Eliminar handlers existentes para evitar duplicados o sobrescrituras
+    if root_logger.handlers:
+        root_logger.handlers.clear()
+
+    # Formato deseado con timestamp, nombre del módulo, nivel y mensaje
+    formatter = logging.Formatter(
+        fmt="%(asctime)s | %(name)-12s | %(levelname)-8s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S"
     )
-    # Silenciar algunos loggers ruidosos de librerías externas
-    logging.getLogger("matplotlib").setLevel(logging.WARNING)
-    logging.getLogger("lightgbm").setLevel(logging.WARNING)
-    logging.getLogger("xgboost").setLevel(logging.WARNING)
 
+    # Handler para salida por consola
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(level)
+    console_handler.setFormatter(formatter)
+
+    root_logger.addHandler(console_handler)
+
+    # Silenciar loggers ruidosos de librerías externas
+    for noisy_logger in ["matplotlib", "lightgbm", "xgboost", "joblib", "sklearn"]:
+        logging.getLogger(noisy_logger).setLevel(logging.WARNING)
+
+    logger.info("Configuración de logging completada (formato con timestamp activado)")
 
 def flatten_mixed_list(mixed_list: List) -> List[str]:
     """
