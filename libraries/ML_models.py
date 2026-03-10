@@ -619,6 +619,9 @@ class CalibratedBooster(nn.Module):
             if sample_weight is not None
             else np.ones_like(y_np, dtype=float)
         )
+        
+        calib_weights = np.where(y_np > 0, ir, 1.0)          # ir on positives, 1 on negatives
+        calib_weights *= effective_weights   
     
         # Custom torch model support
         if model_name == "LogisticRegressionTorch":
@@ -645,13 +648,13 @@ class CalibratedBooster(nn.Module):
     
                 # Convert compressed y back to probability-like space for isotonic target
                 p_target = np.clip(0.5 * (y_np + 1.0), self.alpha, 1.0 - self.beta)
-    
+                   
                 self.calibrator = IsotonicRegression(
                     y_min=self.alpha,
                     y_max=1.0 - self.beta,
                     out_of_bounds="clip"
                 )
-                self.calibrator.fit(raw_probs, p_target, sample_weight=effective_weights)
+                self.calibrator.fit(raw_probs, p_target, sample_weight=calib_weights)
     
         else:  # regression
             # Safety clip (just in case of tiny numerical drift)
@@ -666,7 +669,7 @@ class CalibratedBooster(nn.Module):
                     y_max=z_upper,
                     out_of_bounds="clip"
                 )
-                self.calibrator.fit(raw_pred, y_train, sample_weight=effective_weights)
+                self.calibrator.fit(raw_pred, y_train, sample_weight=calib_weights)
     
         self._is_fitted = True
         return self
@@ -711,7 +714,7 @@ class CalibratedBooster(nn.Module):
             raw_probs = self.model.predict_proba(X_np)[:, 1]
     
             if self.calibrator is not None:
-                z_np = self.calibrator.transform(raw_probs)
+                z_np = 2.0 * self.calibrator.transform(raw_probs) - 1.0
             else:
                 clipped_probs = np.clip(raw_probs, self.alpha, 1.0 - self.beta)
                 z_np = 2.0 * clipped_probs - 1.0
