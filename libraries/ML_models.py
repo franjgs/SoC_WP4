@@ -659,7 +659,7 @@ class CalibratedBooster(nn.Module):
         else:  # regression
             # Safety clip (just in case of tiny numerical drift)
             y_train = np.clip(y_np, z_lower, z_upper)
-            self.model.fit(X_fit, y_train, sample_weight=effective_weights)
+            self.model.fit(X_fit, y_train, sample_weight=calib_weights)
     
             if self.calibration_method == "isotonic":
                 raw_pred = self.model.predict(X_fit)
