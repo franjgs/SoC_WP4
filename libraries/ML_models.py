@@ -546,7 +546,7 @@ class CalibratedBooster(nn.Module):
                     'reg_lambda': 0.0,
                     'reg_alpha': 0.0,
                     'tree_method': 'hist',
-                    'n_jobs': -1,
+                    'n_jobs': 1,
                 })
                 # Note: scale_pos_weight is injected dynamically in fit()
 
@@ -560,7 +560,7 @@ class CalibratedBooster(nn.Module):
                     'subsample': 1.0,
                     'grow_policy': 'Depthwise',
                     'logging_level': 'Silent',
-                    'thread_count': -1,
+                    'thread_count': 1,
                 })
                 # Add balance weights for CatBoost
                 if self.task == 'classification':
@@ -586,7 +586,7 @@ class CalibratedBooster(nn.Module):
             return base
 
         elif self.model_type == 'rf':
-            return {
+            params = {
                 'n_estimators': 60,
                 'max_depth': None,
                 'min_samples_leaf': 1,
@@ -595,26 +595,28 @@ class CalibratedBooster(nn.Module):
                 'bootstrap': True,
                 'n_jobs': -1,
                 'random_state': 42,
-                # Dynamic balancing per tree (robust for imbalanced dichotomies)
-                'class_weight': 'balanced_subsample' if self.task == 'classification' else None
             }
-
+    
+            if self.task == 'classification':
+                params['class_weight'] = 'balanced_subsample'
+    
+            return params
         elif self.model_type == 'logreg':
             if self.task == 'classification':
                 return {
                     'solver': 'lbfgs',
                     'max_iter': 500,
-                    'C': 1.0,
+                    'C': 1,
                     'random_state': 42,
                     'class_weight': 'balanced',
-                    'n_jobs': -1
+                    'n_jobs': 1
                 }
             else: # ALSE LogisticRegressionTorch
                 return {
                     'alpha': self.alpha,
                     'beta': self.beta,
                     'optim': 'lbfgs',
-                    'max_iter': 200,
+                    'max_iter': 500,
                     'loss_fn': weighted_mse_loss # Custom loss for switching
                 }
 
