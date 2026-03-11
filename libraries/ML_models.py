@@ -441,19 +441,62 @@ class CalibratedBooster(nn.Module):
             raise ImportError("CatBoost not installed.")
 
     def _get_model_class(self):
-        """Return model class based on task and model_type."""
+        """
+        Return the estimator class associated with the selected model type and task.
+    
+        For classification tasks, the returned class must expose a classifier-style
+        API, typically including `fit()`, `predict()`, and ideally `predict_proba()`.
+    
+        For regression tasks, the returned class must expose a regressor-style API
+        and be compatible with continuous compressed ALSE-like targets.
+    
+        Returns
+        -------
+        type
+            Estimator class to instantiate later.
+    
+        Raises
+        ------
+        ValueError
+            If the model type is unknown or if the task/model combination is not
+            supported.
+        """
+        # Tree boosting models
         if self.model_type == 'lgbm':
-            return LGBMRegressor if self.task == 'regression' else LGBMClassifier
+            if self.task == 'classification':
+                return LGBMClassifier
+            if self.task == 'regression':
+                return LGBMRegressor
+    
         elif self.model_type == 'xgb':
-            return XGBRegressor if self.task == 'regression' else XGBClassifier
+            if self.task == 'classification':
+                return XGBClassifier
+            if self.task == 'regression':
+                return XGBRegressor
+    
         elif self.model_type == 'cat':
-            return CatBoostRegressor if self.task == 'regression' else CatBoostClassifier
+            if self.task == 'classification':
+                return CatBoostClassifier
+            if self.task == 'regression':
+                return CatBoostRegressor
+    
+        # Random Forest
         elif self.model_type == 'rf':
-            return RandomForestRegressor if self.task == 'regression' else RandomForestClassifier
+            if self.task == 'classification':
+                return RandomForestClassifier
+            if self.task == 'regression':
+                return RandomForestRegressor
+    
+        # Linear / custom logistic-style models
         elif self.model_type == 'logreg':
-            # return LinearRegression if self.task == 'regression' else LogisticRegression
-            return LogisticRegressionTorch if self.task == 'regression' else LogisticRegression
-        raise ValueError(f"Unsupported model_type: {self.model_type}")
+            if self.task == 'classification':
+                return LogisticRegression
+            if self.task == 'regression':
+                return LogisticRegressionTorch
+    
+        raise ValueError(
+            f"Unsupported combination: model_type={self.model_type}, task={self.task}"
+        )
 
     def _get_default_params(self):
         """
@@ -566,11 +609,11 @@ class CalibratedBooster(nn.Module):
                     'class_weight': 'balanced',
                     'n_jobs': -1
                 }
-            else: # ALSE Regression
+            else: # ALSE LogisticRegressionTorch
                 return {
                     'alpha': self.alpha,
                     'beta': self.beta,
-                    'solver': 'lbfgs',
+                    'optim': 'lbfgs',
                     'max_iter': 200,
                     'loss_fn': weighted_mse_loss # Custom loss for switching
                 }
