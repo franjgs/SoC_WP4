@@ -1062,9 +1062,9 @@ def train_and_select_models(coded_data, cfg: dict) -> None:
         )
 
         for label_idx, label_name in enumerate(labels_cfg):
-            logger.info("=" * 90)
+            logger.info("=" * 70)
             logger.info(f"ETIQUETA: {label_name.upper()}")
-            logger.info("=" * 90)
+            logger.info("=" * 70)
 
             y_train_lab = y_train[:, label_idx]
             y_test_lab = y_test[:, label_idx]

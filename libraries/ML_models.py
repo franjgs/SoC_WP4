@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
-import torch.optim as optim
+
 import torch.nn.functional as F
 import logging
 
@@ -33,13 +33,36 @@ from scipy import special
 from libraries.functions import generate_batches, compute_imbalance_ratio
 from libraries.optimizers import LBFGSScipy, train_model, weighted_mse_loss
 
+from libraries.optimizers import LOSS_FUNCTIONS
+
+TORCH_DTYPE = torch.float32
+NUMPY_DTYPE = np.float32
+eps=np.finfo(float).eps
+
 # ---------------------------------------------
 # PyTorch implementation of a custom MLP
 # ---------------------------------------------
 class MLPClassifierTorch(nn.Module):
-    def __init__(self, input_dim, hidden_layer_sizes=(100,), activation='relu', 
-                 alpha=0.0, beta=0.0, alpha_tr=0.0001, batch_size='auto', 
-                 learning_rate_init=0.001, max_iter=200, optim='adam'):
+    """
+    Custom MLP classifier compatible with the ensemble training pipeline.
+
+    The network applies a configurable hidden activation and an asymmetric
+    tanh-based output transformation controlled by alpha and beta.
+    """
+
+    def __init__(
+        self,
+        input_dim,
+        hidden_layer_sizes=(100,),
+        activation='relu',
+        alpha=0.0,
+        beta=0.0,
+        alpha_tr=0.0001,
+        batch_size='auto',
+        learning_rate_init=0.001,
+        max_iter=200,
+        optim='adam'
+    ):
         super().__init__()
 
         self.hidden_layer_sizes = hidden_layer_sizes
@@ -52,10 +75,14 @@ class MLPClassifierTorch(nn.Module):
         self.max_iter = max_iter
         self.optim = optim
 
+        if self.activation not in {'relu', 'tanh', 'sigmoid'}:
+            raise ValueError("Only 'relu', 'tanh' and 'sigmoid' are supported activations.")
+
         # Build layers
         layer_sizes = [input_dim] + list(hidden_layer_sizes) + [1]
         self.layers = nn.ModuleList([
-            nn.Linear(layer_sizes[i], layer_sizes[i+1]) for i in range(len(layer_sizes)-1)
+            nn.Linear(layer_sizes[i], layer_sizes[i + 1]).to(dtype=TORCH_DTYPE)
+            for i in range(len(layer_sizes) - 1)
         ])
 
         # Initialize weights
@@ -63,26 +90,43 @@ class MLPClassifierTorch(nn.Module):
             nn.init.xavier_uniform_(layer.weight)
             nn.init.zeros_(layer.bias)
 
-        # Optimizer
-        if optim == 'adam':
-            self.optimizer = optim.Adam(self.parameters(), lr=self.learning_rate_init, weight_decay=self.alpha_tr)
-        elif optim == 'lbfgs':
-            self.optimizer = optim.LBFGS(self.parameters(), lr=self.learning_rate_init)
-        else:
-            raise ValueError("Only 'adam' and 'lbfgs' are supported solvers.")
+    def _get_model_dtype(self):
+        """
+        Return the dtype used by the model parameters.
+        """
+        return self.layers[0].weight.dtype
+
+    def _get_model_device(self):
+        """
+        Return the device used by the model parameters.
+        """
+        return self.layers[0].weight.device
+
+    def _apply_hidden_activation(self, x):
+        """
+        Apply the configured hidden activation.
+        """
+        if self.activation == 'relu':
+            return F.relu(x)
+        if self.activation == 'tanh':
+            return torch.tanh(x)
+        if self.activation == 'sigmoid':
+            return torch.sigmoid(x)
+        raise ValueError(f"Unsupported activation: {self.activation}")
 
     def forward(self, x):
+        """
+        Run the forward pass with a configurable hidden activation and
+        an asymmetric tanh output mapping.
+        """
+        x = x.to(device=self._get_model_device(), dtype=self._get_model_dtype())
+
         for layer in self.layers[:-1]:
             x = layer(x)
-            if self.activation == 'relu':
-                x = F.relu(x)
-            elif self.activation == 'tanh':
-                x = torch.tanh(x)
-            elif self.activation == 'sigmoid':
-                x = torch.sigmoid(x)
-        
-        # Output layer with custom transformation
+            x = self._apply_hidden_activation(x)
+
         z = self.layers[-1](x)
+
         return torch.where(
             z < 0,
             torch.tanh(z) * (1 - 2 * self.alpha),
@@ -90,178 +134,163 @@ class MLPClassifierTorch(nn.Module):
         )
 
     def fit(self, X, y, sample_weight=None):
-        # Handle sample_weight
-        if sample_weight is not None:
-            if isinstance(sample_weight, np.ndarray):
-                sample_weight = torch.from_numpy(sample_weight).float()
-        else:
-            # Initialize weights to 1.0 for all samples if no weights are provided
-            sample_weight = torch.ones_like(y, dtype=torch.float32)
-            
-        X, y = torch.tensor(X, dtype=torch.float32), torch.tensor(y, dtype=torch.float32).unsqueeze(1)
-        batch_size = len(X) if self.batch_size == 'auto' else self.batch_size
-        dataset = torch.utils.data.TensorDataset(X, y)
-        dataloader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=True)
-    
-        criterion = nn.MSELoss()  # Change from BCELoss to MSELoss
-    
-        for epoch in range(self.max_iter):
-            for batch_X, batch_y in dataloader:
-                def closure():
-                    self.optimizer.zero_grad()
-                    outputs = self.forward(batch_X)
-                    loss = criterion(outputs, batch_y)  # Compute MSE loss
-                    loss.backward()
-                    return loss
-    
-                if self.optim == 'adam':
-                    loss = closure()
-                    self.optimizer.step()
-                elif self.optim == 'lbfgs':
-                    self.optimizer.step(closure)
-
-    def predict(self, X):
-        X = torch.tensor(X, dtype=torch.float32)
-        with torch.no_grad():
-            y_pred = self.forward(X)
-        return (y_pred > 0.0).int().numpy()
-
-    def predict_proba(self, X):
-        X = torch.tensor(X, dtype=torch.float32)
-        with torch.no_grad():
-            y_pred = self.forward(X)
-        return torch.cat([1 - y_pred, y_pred], dim=1).numpy()
-    
-
-# ---------------------------------------------
-# PyTorch implementation of a custom LogReg
-# ---------------------------------------------
-class LogisticRegressionTorch_old(nn.Module):
-    """
-    Custom Logistic Regression with asymmetric activation, 
-    compatible with MLPClassifierTorch API.
-    """
-    def __init__(self, input_dim, alpha, beta, alpha_tr=0.0001, batch_size='auto', 
-                 learning_rate_init=0.01, max_iter=100, solver='adam'):
-        super(LogisticRegressionTorch, self).__init__()
-        self.linear = nn.Linear(input_dim, 1)
-        self.alpha = alpha
-        self.beta = beta
-        self.alpha_tr = alpha_tr
-        self.batch_size = batch_size
-        self.learning_rate_init = learning_rate_init
-        self.max_iter = max_iter
-        self.solver = solver
-
-        # Optimizer initialization
-        if solver == 'adam':
-            self.optimizer = optim.Adam(self.parameters(), lr=self.learning_rate_init, weight_decay=self.alpha_tr)
-        elif solver == 'lbfgs':
-            self.optimizer = optim.LBFGS(self.parameters(), lr=self.learning_rate_init)
-        else:
-            raise ValueError("Only 'adam' and 'lbfgs' are supported.")
-
-    def forward(self, x):
-        """Asymmetric tanh transformation."""
-        z = self.linear(x)
-        return torch.where(
-            z < 0,
-            torch.tanh(z) * (1 - 2 * self.alpha),
-            torch.tanh(z) * (1 - 2 * self.beta)
-        )
-
-    def fit(self, X, y, sample_weight=None):
         """
-        Unified fit method supporting mini-batches, sample weights, and L-BFGS.
+        Fit the MLP using the project training utilities.
+
+        Parameters
+        ----------
+        X : np.ndarray or torch.Tensor
+            Training features.
+        y : np.ndarray or torch.Tensor
+            Training targets.
+        sample_weight : np.ndarray or torch.Tensor or None
+            Optional sample weights.
         """
-        # Convert inputs to tensors
-        X_tensor = torch.tensor(X, dtype=torch.float32)
-        y_tensor = torch.tensor(y, dtype=torch.float32).unsqueeze(1)
-        
-        # Handle sample weights (Weighted MSE)
-        if sample_weight is not None:
-            weights = torch.tensor(sample_weight, dtype=torch.float32).unsqueeze(1)
+        model_dtype = self._get_model_dtype()
+        model_device = self._get_model_device()
+
+        if isinstance(X, np.ndarray):
+            X_tensor = torch.from_numpy(np.asarray(X, dtype=NUMPY_DTYPE)).to(
+                device=model_device, dtype=model_dtype
+            )
         else:
-            weights = torch.ones_like(y_tensor)
+            X_tensor = X.to(device=model_device, dtype=model_dtype)
 
-        # DataLoader setup
-        batch_sz = len(X_tensor) if self.batch_size == 'auto' else self.batch_size
-        dataset = torch.utils.data.TensorDataset(X_tensor, y_tensor, weights)
-        dataloader = torch.utils.data.DataLoader(dataset, batch_size=batch_sz, shuffle=True)
+        if isinstance(y, np.ndarray):
+            y_tensor = torch.from_numpy(np.asarray(y)).to(
+                device=model_device, dtype=model_dtype
+            )
+        else:
+            y_tensor = y.to(device=model_device, dtype=model_dtype)
 
-        self.train()
-        for epoch in range(self.max_iter):
-            for batch_X, batch_y, batch_w in dataloader:
-                def closure():
-                    self.optimizer.zero_grad()
-                    outputs = self.forward(batch_X)
-                    # Manual weighted MSE: (w * (out - target)^2).mean()
-                    loss = (batch_w * (outputs - batch_y)**2).mean()
-                    loss.backward()
-                    return loss
+        if y_tensor.ndimension() == 1:
+            y_tensor = y_tensor.unsqueeze(1)
 
-                if self.solver == 'adam':
-                    closure()
-                    self.optimizer.step()
-                elif self.solver == 'lbfgs':
-                    self.optimizer.step(closure)
-        
-        self._is_fitted = True
+        if sample_weight is None:
+            sample_weight_tensor = torch.ones(
+                y_tensor.shape[0],
+                device=model_device,
+                dtype=model_dtype
+            )
+        elif isinstance(sample_weight, np.ndarray):
+            sample_weight_tensor = torch.from_numpy(
+                np.asarray(sample_weight, dtype=NUMPY_DTYPE)
+            ).to(device=model_device, dtype=model_dtype)
+        else:
+            sample_weight_tensor = sample_weight.to(device=model_device, dtype=model_dtype)
+
+        if self.optim == 'adam':
+            optimizer = torch.optim.Adam(
+                self.parameters(),
+                lr=self.learning_rate_init,
+                weight_decay=self.alpha_tr
+            )
+            train_model(
+                X_tensor,
+                y_tensor.squeeze(1),
+                self,
+                weighted_mse_loss,
+                optimizer,
+                sample_weight_tensor,
+                num_epochs=self.max_iter,
+                batch_size=self.batch_size,
+                mode='random',
+                lbfgs=False,
+                debug=False
+            )
+
+        elif self.optim == 'lbfgs':
+            optimizer = LBFGSScipy(
+                self.parameters(),
+                max_iter=self.max_iter,
+                max_eval=self.max_iter,
+                tolerance_grad=1e-04,
+                tolerance_change=10e6 * eps,
+                history_size=10
+            )
+            train_model(
+                X_tensor,
+                y_tensor.squeeze(1),
+                self,
+                weighted_mse_loss,
+                optimizer,
+                sample_weight_tensor,
+                num_epochs=1,
+                batch_size=None,
+                mode='random',
+                lbfgs=True,
+                debug=False
+            )
+
+        else:
+            raise ValueError("Only 'adam' and 'lbfgs' are supported solvers.")
+
         return self
 
     def predict(self, X):
         """
-        Predict class labels for X. Required for sklearn compatibility.
-        
-        Args:
-            X (ndarray): Input features.
-        Returns:
-            ndarray: Binary predictions (0 or 1).
+        Predict binary labels using zero as the decision threshold.
         """
-        self.eval() # Set model to evaluation mode
+        self.eval()
+
+        model_dtype = self._get_model_dtype()
+        model_device = self._get_model_device()
+
+        if isinstance(X, np.ndarray):
+            X_tensor = torch.from_numpy(np.asarray(X, dtype=NUMPY_DTYPE)).to(
+                device=model_device, dtype=model_dtype
+            )
+        else:
+            X_tensor = X.to(device=model_device, dtype=model_dtype)
+
         with torch.no_grad():
-            X_tensor = torch.tensor(X, dtype=torch.float32)
-            outputs = self.forward(X_tensor)
-            # Assuming threshold 0 for tanh-based output
-            return (outputs > 0).float().numpy().flatten()
+            y_pred = self.forward(X_tensor)
+
+        return (y_pred > 0.0).to(torch.int32).cpu().numpy().ravel()
 
     def predict_proba(self, X):
         """
-        Predict class probabilities for X. Required for CalibratedClassifierCV.
-        
-        Args:
-            X (ndarray): Input features.
-        Returns:
-            ndarray: Array of shape (n_samples, 2) with class probabilities.
+        Predict class probabilities by mapping the asymmetric output from [-1, 1]
+        into [0, 1].
         """
         self.eval()
+
+        model_dtype = self._get_model_dtype()
+        model_device = self._get_model_device()
+
+        if isinstance(X, np.ndarray):
+            X_tensor = torch.from_numpy(np.asarray(X, dtype=NUMPY_DTYPE)).to(
+                device=model_device, dtype=model_dtype
+            )
+        else:
+            X_tensor = X.to(device=model_device, dtype=model_dtype)
+
         with torch.no_grad():
-            X_tensor = torch.tensor(X, dtype=torch.float32)
-            outputs = self.forward(X_tensor)
-            
-            # Map asymmetric output to a [0, 1] probability range
-            # Note: Since outputs can be slightly outside [-1, 1] depending on alpha/beta,
-            # we clamp the values to ensure valid probabilities.
-            prob_pos = (outputs + 1) / 2
-            prob_pos = torch.clamp(prob_pos, 0, 1).numpy().reshape(-1, 1)
-            
-            # Return [P(class 0), P(class 1)]
-            return np.hstack([1 - prob_pos, prob_pos])
-        
+            y_pred = self.forward(X_tensor)
+            prob_pos = torch.clamp((y_pred + 1.0) / 2.0, 0.0, 1.0)
+            prob_neg = 1.0 - prob_pos
+
+        return torch.cat([prob_neg, prob_pos], dim=1).cpu().numpy()
+    
+# ---------------------------------------------
+# PyTorch implementation of a custom LogReg
+# ---------------------------------------------
 class LogisticRegressionTorch(nn.Module):
     """
     Custom Logistic Regression compatible with external training routines.
     The fit method acts as a wrapper for the ensemble's train_model function.
     """
-    def __init__(self, input_dim, alpha, beta, loss_fn, optim='adam', max_iter=150, 
-                 learning_rate=0.001, mode='random', batch_size='auto'):
+
+    def __init__(self, input_dim, alpha, beta, loss_fn=weighted_mse_loss, optim='adam',
+                 max_iter=150, learning_rate=0.001, mode='random', batch_size='auto'):
         super(LogisticRegressionTorch, self).__init__()
-        # Using double precision (float64) for better L-BFGS convergence
-        self.linear = nn.Linear(input_dim, 1).double()
+
+        self.linear = nn.Linear(input_dim, 1).to(dtype=TORCH_DTYPE)
+
         self.alpha = alpha
         self.beta = beta
-        self.loss_fn_e = weighted_mse_loss  # Default to MSE if not found
-        
+        self.loss_fn_e = LOSS_FUNCTIONS.get(loss_fn, weighted_mse_loss)
+
         # Training hyperparameters
         self.optim = optim
         self.max_iter = max_iter
@@ -270,8 +299,13 @@ class LogisticRegressionTorch(nn.Module):
         self.batch_size = batch_size
 
     def forward(self, x):
-        """Asymmetric tanh activation."""
+        """
+        Apply the linear model followed by the asymmetric tanh output mapping.
+        """
+        x = x.to(device=self.linear.weight.device, dtype=self.linear.weight.dtype)
+
         z = self.linear(x)
+
         return torch.where(
             z < 0,
             torch.tanh(z) * (1 - 2 * self.alpha),
@@ -282,27 +316,45 @@ class LogisticRegressionTorch(nn.Module):
         """
         Internal fit that configures the optimizer and calls train_model.
         """
-        # 1. Prepare data (ensure they are Tensors and double precision)
-        X_tensor = torch.from_numpy(X).double() if isinstance(X, np.ndarray) else X.double()
-        y_tensor = torch.from_numpy(y).double() if isinstance(y, np.ndarray) else y.double()
-        
-        if sample_weight is None:
-            sample_weight = torch.ones(len(X_tensor), dtype=torch.double)
-        else:
-            sample_weight = torch.from_numpy(sample_weight).double() if isinstance(sample_weight, np.ndarray) else sample_weight.double()
+        model_dtype = self.linear.weight.dtype
+        model_device = self.linear.weight.device
 
-        # 2. Configure Optimizer based on self.solver
+        if isinstance(X, np.ndarray):
+            X_tensor = torch.from_numpy(np.asarray(X, dtype=NUMPY_DTYPE)).to(
+                device=model_device, dtype=model_dtype
+            )
+        else:
+            X_tensor = X.to(device=model_device, dtype=model_dtype)
+
+        if isinstance(y, np.ndarray):
+            y_tensor = torch.from_numpy(np.asarray(y)).to(
+                device=model_device, dtype=model_dtype
+            )
+        else:
+            y_tensor = y.to(device=model_device, dtype=model_dtype)
+
+        if sample_weight is None:
+            sample_weight = torch.ones(len(X_tensor), device=model_device, dtype=model_dtype)
+        else:
+            if isinstance(sample_weight, np.ndarray):
+                sample_weight = torch.from_numpy(
+                    np.asarray(sample_weight, dtype=NUMPY_DTYPE)
+                ).to(device=model_device, dtype=model_dtype)
+            else:
+                sample_weight = sample_weight.to(device=model_device, dtype=model_dtype)
+
         if self.optim == 'lbfgs':
-            # Note: eps should be defined or passed; using 1e-16 as standard for float64
-            eps = 1e-16 
+            local_eps = np.finfo(float).eps
+
             optimizer = LBFGSScipy(
                 self.parameters(),
-                max_iter=150,
-                max_eval=150,
+                max_iter=self.max_iter,
+                max_eval=self.max_iter,
                 tolerance_grad=1e-04,
-                tolerance_change=10e6 * eps,
+                tolerance_change=10e6 * local_eps,
                 history_size=10
             )
+
             train_model(
                 X_tensor,
                 y_tensor,
@@ -310,55 +362,82 @@ class LogisticRegressionTorch(nn.Module):
                 self.loss_fn_e,
                 optimizer,
                 sample_weight,
-                num_epochs=1, # L-BFGS usually needs 1 epoch with full batch
+                num_epochs=1,
                 batch_size=None,
                 mode=self.mode,
                 lbfgs=True,
                 debug=False
             )
+
         else:
             if self.optim == 'adam':
                 optimizer = torch.optim.Adam(self.parameters(), lr=self.learning_rate)
             elif self.optim == 'adamw':
-                optimizer = torch.optim.AdamW(self.parameters(), lr=self.learning_rate, weight_decay=1e-2)
+                optimizer = torch.optim.AdamW(
+                    self.parameters(),
+                    lr=self.learning_rate,
+                    weight_decay=1e-2
+                )
             else:
-                raise ValueError(f"Unsupported optimizer: {self.solver}")
+                raise ValueError(f"Unsupported optimizer: {self.optim}")
 
-            # 3. Call your specialized training function
-            # We assume weighted_mse_loss is available in the namespace
             train_model(
                 X_tensor,
                 y_tensor,
                 self,
-                self.loss_fn_e, # Your custom loss function
+                self.loss_fn_e,
                 optimizer,
                 sample_weight,
                 num_epochs=self.max_iter,
                 batch_size=self.batch_size,
                 mode=self.mode,
-                lbfgs=(self.optim == 'lbfgs'),
+                lbfgs=False,
                 debug=False
             )
+
         return self
 
     def predict(self, X):
-        """Binary prediction for sklearn compatibility."""
+        """
+        Binary prediction for sklearn compatibility.
+        """
         self.eval()
-        X_tensor = torch.from_numpy(X).double() if isinstance(X, np.ndarray) else X.double()
+
+        model_dtype = self.linear.weight.dtype
+        model_device = self.linear.weight.device
+
+        if isinstance(X, np.ndarray):
+            X_tensor = torch.from_numpy(np.asarray(X, dtype=NUMPY_DTYPE)).to(
+                device=model_device, dtype=model_dtype
+            )
+        else:
+            X_tensor = X.to(device=model_device, dtype=model_dtype)
+
         with torch.no_grad():
             outputs = self.forward(X_tensor)
-            return outputs.cpu().numpy().flatten()
+            return outputs.detach().cpu().numpy().flatten()
 
     def predict_proba(self, X):
-        """Probability estimation for CalibratedClassifierCV."""
+        """
+        Probability estimation for sklearn-compatible calibration routines.
+        """
         self.eval()
-        X_tensor = torch.from_numpy(X).double() if isinstance(X, np.ndarray) else X.double()
+
+        model_dtype = self.linear.weight.dtype
+        model_device = self.linear.weight.device
+
+        if isinstance(X, np.ndarray):
+            X_tensor = torch.from_numpy(np.asarray(X, dtype=NUMPY_DTYPE)).to(
+                device=model_device, dtype=model_dtype
+            )
+        else:
+            X_tensor = X.to(device=model_device, dtype=model_dtype)
+
         with torch.no_grad():
             outputs = self.forward(X_tensor)
             prob_pos = (outputs + 1) / 2
             prob_pos = torch.clamp(prob_pos, 0, 1).cpu().numpy().reshape(-1, 1)
             return np.hstack([1 - prob_pos, prob_pos])
-
 
 class CalibratedBooster(nn.Module):
     """

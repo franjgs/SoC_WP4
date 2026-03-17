@@ -11,12 +11,18 @@ import random
 from imblearn.over_sampling import SMOTE
 
 from libraries.optimizers import LBFGSScipy, train_model
-from libraries.optimizers import (weighted_mse_loss,
-                                  weighted_kl_loss,
-                                  weighted_bce_loss,
-                                  weighted_bce_logit_loss,
-                                  f1_loss)
+from libraries.optimizers import LOSS_FUNCTIONS
 
+from libraries.optimizers import (weighted_mse_loss,
+#                                  weighted_kl_loss,
+#                                  weighted_bce_loss,
+#                                  weighted_bce_logit_loss,
+#                                  f1_loss,
+)
+
+
+TORCH_DTYPE = torch.float32
+NUMPY_DTYPE = np.float32
 eps=np.finfo(float).eps
 
 def label_switching(y, w=None, alphasw=0.0, betasw=0.0):
@@ -68,7 +74,7 @@ def label_switching(y, w=None, alphasw=0.0, betasw=0.0):
     return ysw, wsw
 
 
-def compute_weights(targets_train, RI_C=1, Q_P=1, mode='normal'):
+def compute_weights(targets_train, RI_C=1.0, Q_P=1.0, mode="normal", device=None):
     """
     Computes weights for training samples based on the desired cost Rebalance intensity (RI_C)
     and the imbalance ratio (Q_P).
@@ -84,19 +90,28 @@ def compute_weights(targets_train, RI_C=1, Q_P=1, mode='normal'):
             - 'normal': Weights the minority class (positive if Q_P > 1) by RI_C.
             - 'reverse': Weights the majority class (negative if Q_P > 1) by 1/RI_C.
 
-    Returns:
-        torch.Tensor: Tensor of weights for each training sample.
+        device : torch.device or None
+            Target device for the output tensor.
+
+    Returns
+    -------
+    torch.Tensor
+        Sample weights using the project-wide torch dtype.
     """
-    weights = np.ones_like(targets_train, dtype=float)
+    if torch.is_tensor(targets_train):
+        targets_np = targets_train.detach().cpu().numpy()
+    else:
+        targets_np = np.asarray(targets_train)
+
+    weights = np.ones_like(targets_np, dtype=NUMPY_DTYPE)
 
     if RI_C >= 1:
-        if mode == 'normal':
-            weights[targets_train > 0] = min(RI_C, Q_P)
-        elif mode == 'reverse':
-            weights[targets_train <= 0] = 1 / min(RI_C, Q_P)
+        if mode == "normal":
+            weights[targets_np > 0] = min(RI_C, Q_P)
+        elif mode == "reverse":
+            weights[targets_np <= 0] = 1.0 / min(RI_C, Q_P)
 
-    return torch.from_numpy(weights.astype(np.float64, copy=False)).to(dtype=torch.float64)     # /np.sum(weights))
-
+    return torch.as_tensor(weights, dtype=TORCH_DTYPE, device=device)
 
 # Base class to handle common initialization logic
 class BaseAsymmetricMLP(nn.Module):
@@ -117,7 +132,7 @@ class BaseAsymmetricMLP(nn.Module):
         self.apply(weight_init)
 
 class AsymmetricMLP(BaseAsymmetricMLP):
-    def __init__(self, input_size, hidden_size, alpha, beta, dropout_prob=0.0, activation_fn=torch.tanh, output_act=1):
+    def __init__(self, input_size, hidden_size, alpha, beta, dropout_prob=0.0, activation_fn=torch.tanh, output_act=1, dtype=TORCH_DTYPE):
         super().__init__(input_size, hidden_size, alpha, beta, activation_fn)
         
         # We use Sequential to exactly match the structure and initialization order of Program 1
@@ -138,11 +153,12 @@ class AsymmetricMLP(BaseAsymmetricMLP):
         self.init_weights()
 
         # Match precision
-        self.to(torch.float64)
+        self.model_dtype = dtype
+        self.to(self.model_dtype)
         self.output_act = output_act
 
     def forward(self, x):
-        x = x.to(torch.float64)
+        x = x.to(self.model_dtype)
         
         # Matches Program 1: tanh(hidden0(x))
         o = self.activation_fn(self.hidden0(x))
@@ -163,7 +179,7 @@ class AsymmetricMLP(BaseAsymmetricMLP):
             )
         else:
             raise ValueError("Invalid output_mode. Choose 1 or 2.")
-
+        
 def identity(x):
     """
     Identity function: returns input unchanged.
@@ -179,22 +195,13 @@ ACTIVATION_FUNCTIONS = {
     None: identity,
 }
 
-# Mapping for loss functions
-LOSS_FUNCTIONS = {
-    "MSE": weighted_mse_loss,
-    "KL": weighted_kl_loss,
-    "BCE": weighted_bce_loss,
-    "BCE_logit": weighted_bce_logit_loss,
-    "F1": f1_loss,
-}
-
 class LSEnsemble(nn.Module):
     def __init__(self, hidden_size, num_experts, alpha=0, beta=0, QC=1,
                  Q_RB_C=1, Q_RB_S=1, n_epoch=1, n_batch=1, mode='random',
                  input_size=None, drop_out=0, base_learner='FAMLP',
                  activation_fn="tanh", output_act=1, optim='lbfgs',
                  loss_fn='MSE', base_learner_params=None,
-                 calibration_method=None):
+                 calibration_method=None, dtype=TORCH_DTYPE):
         """
         Initialize the Label Switching Ensemble (LSEnsemble) model.
 
@@ -278,7 +285,7 @@ class LSEnsemble(nn.Module):
         """
         super(LSEnsemble, self).__init__()
 
-        self.dtype = torch.float32
+        self.dtype = dtype
 
         self.num_experts = num_experts
         self.alpha = alpha
@@ -358,7 +365,7 @@ class LSEnsemble(nn.Module):
                     beta=self.beta,
                     batch_size=self.n_batch,
                     max_iter=self.n_epoch,
-                    solver=self.optim,
+                    optim=self.optim,
                 ) for _ in range(self.num_experts)
             ])
 
@@ -368,7 +375,7 @@ class LSEnsemble(nn.Module):
                     input_dim=input_size,
                     alpha=self.alpha,
                     beta=self.beta,
-                    num_epochs=self.n_epoch
+                    max_iter=self.n_epoch
                 ) for _ in range(self.num_experts)
             ])
 
@@ -407,13 +414,14 @@ class LSEnsemble(nn.Module):
             # Default / fallback case: AsymmetricMLP (covers FAMLP style)
             self.experts = nn.ModuleList([
                 AsymmetricMLP(
-                    input_size,
-                    self.hidden_size,
-                    self.alpha,
-                    self.beta,
-                    self.drop_out,
-                    self.activation_fn,
-                    self.output_mode
+                    input_size=input_size,
+                    hidden_size=self.hidden_size,
+                    alpha=self.alpha,
+                    beta=self.beta,
+                    dropout_prob=self.drop_out,
+                    activation_fn=self.activation_fn,
+                    output_act=self.output_mode,
+                    dtype=self.dtype
                 ) for _ in range(self.num_experts)
             ])
             
@@ -450,9 +458,13 @@ class LSEnsemble(nn.Module):
         - Label switching adjusts targets (`y`) and weights (`w`) based on predefined perturbation factors (`alpha` and `beta`).
     
         """
-        x_np = x.detach().cpu().numpy().astype(np.float64, copy=False)
+        x_np = x.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
         y_np = y.detach().cpu().numpy()
-        w_np = w.detach().cpu().numpy().astype(np.float64, copy=False) if w is not None else np.ones_like(y_np, dtype=np.float64)    
+        w_np = (
+            w.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
+            if w is not None
+            else np.ones_like(y_np, dtype=NUMPY_DTYPE)
+        )
         
         # Binary label handling
         unique_labels = np.unique(y_np)
@@ -462,15 +474,18 @@ class LSEnsemble(nn.Module):
             y_np = np.where(y_np == 0, -1, 1)
         elif set(unique_labels) == {-1, 1}:  # Case for binary {-1, 1}
             self.bin_format = -1
+        else:
+            raise ValueError("Only binary labels {0,1} or {-1,1} are supported.")
         
         QP_tr = compute_imbalance_ratio(y_np)
         
         self.QP_tr = QP_tr
     
         apply_rebalancing = False
+        sampling_strategy = None
         if Q_RB_S > 1:
             sampling_strategy = min(Q_RB_S / QP_tr, 1.0)
-            self.Q_RB_S = QP_tr*sampling_strategy
+            self.Q_RB_S = QP_tr * sampling_strategy
             apply_rebalancing = True
     
         def apply_smote(x_np, y_np, w_np):
@@ -487,14 +502,19 @@ class LSEnsemble(nn.Module):
                 Weights of the rebalanced dataset.
             """
             try:
-                smote = SMOTE(random_state=random.randint(1, 100), sampling_strategy=sampling_strategy)
+                smote = SMOTE(
+                    random_state=random.randint(1, 100),
+                    sampling_strategy=sampling_strategy
+                )
                 X_RB, y_RB = smote.fit_resample(x_np, y_np)
+                X_RB = np.asarray(X_RB, dtype=NUMPY_DTYPE)
                 n_synthetic = len(X_RB) - len(x_np)
                 if n_synthetic > 0:
-                    minority_class = min(y_np)
-                    avg_weight = np.mean(w_np[y_np == minority_class])
-                    synthetic_weights = np.full(n_synthetic, avg_weight)
-                    w_RB = np.concatenate([w_np, synthetic_weights])
+                    classes, counts = np.unique(y_np, return_counts=True)
+                    minority_class = classes[np.argmin(counts)]
+                    avg_weight = np.asarray(np.mean(w_np[y_np == minority_class]), dtype=NUMPY_DTYPE)
+                    synthetic_weights = np.full(n_synthetic, avg_weight, dtype=NUMPY_DTYPE)
+                    w_RB = np.concatenate([w_np, synthetic_weights]).astype(NUMPY_DTYPE, copy=False)
                 else:
                     w_RB = w_np
                 return X_RB, y_RB, w_RB
@@ -514,16 +534,26 @@ class LSEnsemble(nn.Module):
             w_RB_SW : torch.Tensor
                 Adjusted weights tensor for the expert.
             """
-            targets_sw, w_RB_SW = (y_RB, w_RB) if self.alpha == 0 and self.beta == 0 else label_switching(y_RB, w_RB, self.alpha, self.beta)
-            targets_sw = torch.from_numpy(targets_sw).to(x.device)
+            targets_sw, w_RB_SW = (
+                (y_RB, w_RB)
+                if self.alpha == 0 and self.beta == 0
+                else label_switching(y_RB, w_RB, self.alpha, self.beta)
+            )
+            targets_sw = torch.from_numpy(np.asarray(targets_sw)).to(x.device)
             y_RB_SW = torch.where(
                 targets_sw > 0,
                 torch.tensor((1 - 2 * self.beta), device=x.device, dtype=self.dtype),
                 torch.tensor(-(1 - 2 * self.alpha), device=x.device, dtype=self.dtype)
             )
-            w_RB_SW = torch.from_numpy(np.asarray(w_RB_SW, dtype=np.float64)).to(x.device, dtype=self.dtype)
+            w_RB_SW = torch.from_numpy(
+                np.asarray(w_RB_SW, dtype=NUMPY_DTYPE)
+            ).to(x.device, dtype=self.dtype)
         
-            return torch.from_numpy(np.asarray(X_RB, dtype=np.float64)).to(x.device, dtype=self.dtype), y_RB_SW, w_RB_SW
+            return (
+                torch.from_numpy(np.asarray(X_RB, dtype=NUMPY_DTYPE)).to(x.device, dtype=self.dtype),
+                y_RB_SW,
+                w_RB_SW
+            )
     
         if apply_rebalancing:
             if RB_each_expert:
@@ -550,18 +580,23 @@ class LSEnsemble(nn.Module):
         - y_train: Tensor or NumPy array of shape (n_samples,) for training labels.
         - sample_weight: Optional tensor or NumPy array of shape (n_samples,) for sample weights.
         """
-        # Single conversion block: everything to float32 + correct device
-        device = next(self.parameters(), torch.tensor(0.0)).device  # Safe: gets model device or cpu
+        # Single conversion block: everything to self.dtype + correct device
+        if len(list(self.parameters())) > 0:
+            device = next(self.parameters()).device
+        else:
+            device = torch.device("cpu")
 
         if isinstance(x_train, np.ndarray):
-            x_train = torch.from_numpy(x_train).to(device=device, dtype=self.dtype)
+            x_train = torch.from_numpy(
+                np.asarray(x_train, dtype=NUMPY_DTYPE)
+            ).to(device=device, dtype=self.dtype)
         elif isinstance(x_train, torch.Tensor):
             x_train = x_train.to(device=device, dtype=self.dtype)
         else:
             raise TypeError("x_train must be torch.Tensor or np.ndarray")
 
         if isinstance(y_train, np.ndarray):
-            y_train = torch.from_numpy(y_train).to(device=device, dtype=self.dtype)
+            y_train = torch.from_numpy(np.asarray(y_train)).to(device=device, dtype=self.dtype)
         elif isinstance(y_train, torch.Tensor):
             y_train = y_train.to(device=device, dtype=self.dtype)
         else:
@@ -571,19 +606,30 @@ class LSEnsemble(nn.Module):
         if sample_weight is None:
             sample_weight = torch.ones_like(y_train, dtype=self.dtype, device=device)
         elif isinstance(sample_weight, np.ndarray):
-            sample_weight = torch.from_numpy(sample_weight).to(device=device, dtype=self.dtype)
+            sample_weight = torch.from_numpy(
+                np.asarray(sample_weight, dtype=NUMPY_DTYPE)
+            ).to(device=device, dtype=self.dtype)
         elif isinstance(sample_weight, torch.Tensor):
             sample_weight = sample_weight.to(device=device, dtype=self.dtype)
         else:
             raise TypeError("sample_weight must be torch.Tensor, np.ndarray or None")
         
         # Generate internal data for experts
-        self.generate_experts_data(x_train, y_train, sample_weight,
-                                   Q_RB_S=self.Q_RB_S,
-                                   RB_each_expert=False)
+        self.generate_experts_data(
+            x_train,
+            y_train,
+            sample_weight,
+            Q_RB_S=self.Q_RB_S,
+            RB_each_expert=False
+        )
         
         # Fit expert models using the already processed sample_weight
-        self.fit_expert_model(sample_weight, epochs=self.n_epoch, batch_size=self.n_batch, optim=self.optim)
+        self.fit_expert_model(
+            sample_weight,
+            epochs=self.n_epoch,
+            batch_size=self.n_batch,
+            optim=self.optim
+        )
         
         return self
                 
@@ -606,18 +652,37 @@ class LSEnsemble(nn.Module):
         """
     
         # Initialize weights for each expert
-        weights = torch.ones((self.experts[0].y.shape[0], self.num_experts), device=w_train.device, dtype=self.dtype)
+        weights = torch.ones(
+            (self.experts[0].y.shape[0], self.num_experts),
+            device=w_train.device,
+            dtype=self.dtype
+        )
+
         # Compute weights for each expert
         for i, expert in enumerate(self.experts):
-            weights[:, i] = compute_weights(expert.y, RI_C=self.Q_RB_C, Q_P=self.QP_tr, mode='normal').to(w_train.device, dtype=self.dtype) * expert.w.to(dtype=self.dtype) # Scale by expert's internal weights
+            weights[:, i] = (
+                compute_weights(
+                    expert.y,
+                    RI_C=self.Q_RB_C,
+                    Q_P=self.QP_tr,
+                    mode='normal'
+                ).to(w_train.device, dtype=self.dtype)
+                * expert.w.to(w_train.device, dtype=self.dtype)
+            )  # Scale by expert's internal weights
+
         if self.base_learner in ['Parzen', "CalibratedBooster"]:
             for i, expert in enumerate(self.experts):
-                x_np, y_np = expert.X.cpu().numpy(), expert.y.cpu().numpy()
-                expert.fit(x_np, y_np, weights[:, i].cpu().numpy())  # Pass weights to Parzen fit
+                x_np = expert.X.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
+                y_np = expert.y.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
+                w_np = weights[:, i].detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
+                expert.fit(x_np, y_np, w_np)  # Pass weights to Parzen fit
+
         elif self.base_learner in ['AMLP', 'LogReg']:
             for i, expert in enumerate(self.experts):
-                x_np, y_np = expert.X.cpu().numpy(), expert.y.cpu().numpy()
-                expert.fit(x_np, y_np) 
+                x_np = expert.X.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
+                y_np = expert.y.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
+                expert.fit(x_np, y_np)
+
         elif self.base_learner == 'FAMLP':  # This condition is redundant if the previous one covers it
             if optim == 'lbfgs':
                 for i, expert in enumerate(self.experts):
@@ -669,7 +734,7 @@ class LSEnsemble(nn.Module):
                         num_epochs=epochs,
                         batch_size=batch_size,
                         mode=self.mode,
-                        lbfgs=(optim == 'lbfgs'),
+                        lbfgs=False,
                         debug=False
                     )
         else:
@@ -679,76 +744,84 @@ class LSEnsemble(nn.Module):
     
     # Get outputs from all experts
     def get_expert_outputs(self, x):
-        expert_outputs = self.experts[0](x)
-        aux_outputs = torch.zeros_like(expert_outputs)
-        for i in range(self.num_experts-1):
-            aux_outputs = self.experts[i+1](x)
-            expert_outputs = torch.cat((expert_outputs, aux_outputs), 1)
-        return expert_outputs
-
+            """
+            Get the outputs from all experts and concatenate them column-wise.
+            """
+            expert_outputs = self.experts[0](x)
+            aux_outputs = torch.zeros_like(expert_outputs)
+            for i in range(self.num_experts - 1):
+                aux_outputs = self.experts[i + 1](x)
+                expert_outputs = torch.cat((expert_outputs, aux_outputs), 1)
+            return expert_outputs
+    
     # Predict outputs of each expert
     def predict_expert_outputs(self, x):
-        with torch.no_grad():
-            return self.get_expert_outputs(x) # .double())
-
+            """
+            Predict the outputs of each expert without tracking gradients.
+            """
+            with torch.no_grad():
+                return self.get_expert_outputs(x)
+    
     def forward(self, x):
-        """
-        This method performs the forward pass by calculating the predictions from the experts
-        and returning the averaged prediction (o_pred) across experts.
-        """
-        if len(list(self.parameters())) > 0:
-            device = next(self.parameters()).device
-        else:
-            device = torch.device("cpu")
-    
-        if isinstance(x, np.ndarray):
-            x_torch = torch.from_numpy(np.asarray(x, dtype=np.float64)).to(device=device, dtype=self.dtype)
-        elif torch.is_tensor(x):
-            x_torch = x.to(device=device, dtype=self.dtype)
-        else:
-            x_torch = torch.tensor(x, device=device, dtype=self.dtype)
-    
-        expert_outputs = self.predict_expert_outputs(x_torch)
-        o_pred = expert_outputs.mean(dim=1)
-    
-        return o_pred.detach().cpu().numpy().astype(np.float64, copy=False)
-    
-    
+            """
+            This method performs the forward pass by calculating the predictions from the experts
+            and returning the averaged prediction (o_pred) across experts.
+            """
+            if len(list(self.parameters())) > 0:
+                device = next(self.parameters()).device
+            else:
+                device = torch.device("cpu")
+        
+            if isinstance(x, np.ndarray):
+                x_torch = torch.from_numpy(
+                    np.asarray(x, dtype=NUMPY_DTYPE)
+                ).to(device=device, dtype=self.dtype)
+            elif torch.is_tensor(x):
+                x_torch = x.to(device=device, dtype=self.dtype)
+            else:
+                x_torch = torch.tensor(x, device=device, dtype=self.dtype)
+        
+            expert_outputs = self.predict_expert_outputs(x_torch)
+            o_pred = expert_outputs.mean(dim=1)
+        
+            return o_pred.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
+        
+        
     def predict(self, x):
-        """
-        Final prediction averaging over experts and applying threshold to obtain class labels.
-        """
-        QP_tr = self.QP_tr
-        Q_tr = self.QC * self.QP_tr
+            """
+            Final prediction averaging over experts and applying threshold to obtain class labels.
+            """
+            QP_tr = self.QP_tr
+            Q_tr = self.QC * self.QP_tr
+            
+            Q_RB_C = min(1.0, self.Q_RB_C)  # self.Q_RB_C #
+            Q_RB_S = min(1.0, self.Q_RB_S)  # self.Q_RB_S #
+            
+            QR_tr = max(1.0, QP_tr / (Q_RB_C * Q_RB_S))
+            Q_ratio = (Q_tr / (Q_tr + QR_tr))  # 1/2 #
+                   
+            # Get the averaged expert predictions (o_pred)
+            o_pred = self.forward(x)
         
-        Q_RB_C = min(1, self.Q_RB_C) # self.Q_RB_C # 
-        Q_RB_S = min(1, self.Q_RB_S) # self.Q_RB_S #
+            # Apply thresholding to get the final class labels
+            y = np.ones_like(o_pred)
+            eta_th = (2.0 * (self.alpha + (1.0 - self.alpha - self.beta) * Q_ratio) - 1.0)
+            y[o_pred < eta_th] = self.bin_format
+            
+            return y.astype(int)
         
-        QR_tr = max(1, QP_tr / (Q_RB_C * Q_RB_S))
-        Q_ratio = (Q_tr / (Q_tr + QR_tr)) # 1/2 # 
-               
-        # Get the averaged expert predictions (o_pred)
-        o_pred = self.forward(x)
-    
-        # Apply thresholding to get the final class labels
-        y = np.ones_like(o_pred)
-        eta_th = (2 * (self.alpha + (1 - self.alpha - self.beta) * Q_ratio) - 1)
-        y[o_pred < eta_th] = self.bin_format
-        
-        return y.astype(int)
-    
     def predict_proba(self, x):
-        """
-        Returns the predicted probability (o_pred) without applying threshold logic.
-        This method is equivalent to predict but returns o_pred instead of y.
-        """
-        # Get the averaged expert predictions (o_pred)
-        o_pred = self.forward(x)  # float64 numpy
-        o_pred = np.asarray(o_pred, dtype=np.float64)
-    
-        # Map from [-1,1] -> [0,1]
-        p1 = (o_pred + 1.0) / 2.0
-        p1 = np.clip(p1, 0.0, 1.0)
-    
-        p0 = 1.0 - p1
-        return np.column_stack([p0, p1]).astype(np.float64, copy=False)
+            """
+            Returns the predicted probability (o_pred) without applying threshold logic.
+            This method is equivalent to predict but returns o_pred instead of y.
+            """
+            # Get the averaged expert predictions (o_pred)
+            o_pred = self.forward(x)
+            o_pred = np.asarray(o_pred, dtype=NUMPY_DTYPE)
+        
+            # Map from [-1,1] -> [0,1]
+            p1 = (o_pred + 1.0) / 2.0
+            p1 = np.clip(p1, 0.0, 1.0)
+        
+            p0 = 1.0 - p1
+            return np.column_stack([p0, p1]).astype(NUMPY_DTYPE, copy=False)

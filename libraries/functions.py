@@ -106,9 +106,9 @@ def generate_model_configurations(model_list):
             else:
                 model_item['params']['SW_mode'] = "normal"
                 Alpha = model_item['dynamic_params']['LS_alpha']
-                Beta = model_item['dynamic_params']['LS_alpha']
+                # Beta = model_item['dynamic_params']['LS_beta']
                 Alpha_intervals = None  # Initialize Alpha_intervals
-                Beta_intervals = None  # Initialize Beta_intervals
+                # Beta_intervals = None  # Initialize Beta_intervals
                 if isinstance(Alpha, list) and len(Alpha) > 0:
                     if Alpha[0] == "auto":
                         if len(Alpha) > 1 and isinstance(Alpha[1], int) and Alpha[1] > 0:

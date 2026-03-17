@@ -11,7 +11,6 @@ from libraries.functions import generate_batches
 
 eps=np.finfo(float).eps
 
-
 # LBFGSScipy: taken from https://gist.github.com/arthurmensch/c55ac413868550f89225a0b9212aa4cd
 class LBFGSScipy(Optimizer):
     """Wrap L-BFGS algorithm, using scipy routines.
@@ -373,3 +372,12 @@ def f1_loss(predict, target, weights=None):
     macro_cost = cost.mean()  # Average on all labels
     
     return macro_cost + loss
+
+# Mapping for loss functions
+LOSS_FUNCTIONS = {
+    "MSE": weighted_mse_loss,
+    "KL": weighted_kl_loss,
+    "BCE": weighted_bce_loss,
+    "BCE_logit": weighted_bce_logit_loss,
+    "F1": f1_loss,
+}

@@ -384,39 +384,41 @@ training:
         RI_P: false
       params:
         # Base learner type: use 'CalibratedBooster' to wrap tree/linear models with calibration
-        base_learner: CalibratedBooster
-        
+        base_learner: FAMLP # LogReg # CalibratedBooster # FAMLP # Parzen # 
+        activation_fn: relu
+        optim: adam # lbfgs # adam
+                
         # Calibration method applied after the base model prediction.
         # Can be set here or overridden in base_learner_params.
         # Recommended: 'isotonic' for regression tasks, 'sigmoid' or 'isotonic' for classification.
         calibration_method: null # null # isotonic
-    
+
       dynamic_params:
         # Asymmetric switching parameters (core of Label Switching Ensemble)
         LS_alpha: [0, 0.05, 0.1, 0.15]  # Majority → minority switching factor. # ['auto', 4]
         LS_beta: [0, 0.05]              # Minority → majority switching factor
         
         # Cost and rebalancing factors
-        LS_Q_C: [1, 0.33333, 0.25, 0.2]      # Cost ratio QC = (C10 - C00) / (C01 - C11)
+        LS_Q_C: [1, 0.5, 0.33333, 0.25]      # Cost ratio QC = (C10 - C00) / (C01 - C11)
         LS_Q_RB_S: ['auto', 5]               # Rebalancing factor for neutral population (SMOTE-like)  # ['full'] #  [1, 2, 4, 8]
         LS_Q_RB_C: ['auto', 5]               # Classification-oriented rebalancing cost  # ['full'] #  [1, 2, 4, 8]
         
         # Ensemble structure
-        LS_num_experts: [11]                 # Number of experts in the ensemble
+        LS_num_experts: [5]                 # Number of experts in the ensemble
         
         # MLP-specific parameters below — ignored when base_learner='CalibratedBooster'
         # Warnings will be printed if non-default values are used
-        LS_hidden_size: [4] # [60]                 # Hidden layer size (ignored for boosters)
-        LS_drop_out: [0.0]                         # Dropout rate (ignored for boosters)
-        LS_n_batch: ["auto"] # [128]               # Batch size during training (ignored for boosters)
-        LS_n_epoch: [1] # [200]                    # Number of training epochs (ignored for boosters)
-        LS_mode: ["random"] # ["representative"]   # Expert initialization/sampling mode (ignored for boosters)
+        LS_hidden_size: [60] # [60]                 # Hidden layer size (ignored for boosters)
+        LS_drop_out: [0.0]                          # Dropout rate (ignored for boosters)
+        LS_n_batch: [256] # ["auto"] #              # Batch size during training (ignored for boosters)
+        LS_n_epoch: [200] # [1] #                   # Number of training epochs (ignored for boosters)
+        LS_mode: ["random"] # ["representative"] #  # Expert initialization/sampling mode (ignored for boosters)
     
       # All booster-specific configuration goes here.
       # These kwargs are passed directly to CalibratedBooster constructor.
       base_learner_params:
           # Base model family used inside CalibratedBooster
-          model_type: xgb                    # Options: 'lgbm', 'xgb', 'cat', 'rf', 'logreg'
+          model_type: lgbm                    # Options: 'lgbm', 'xgb', 'cat', 'rf', 'logreg'
         
           # Task type handled by the internal model
           task: classification                # Options: 'classification' or 'regression'
@@ -427,36 +429,36 @@ training:
           # ────────────────────────────────────────────────
           # LightGBM default parameters (active when model_type: lgbm)
           # ────────────────────────────────────────────────
-          # boosting_type: gbdt
-          # n_jobs: 1
-          # verbosity: -1
-          # force_col_wise: true
+          boosting_type: gbdt
+          n_jobs: 1
+          verbosity: -1
+          force_col_wise: true
         
           ## Tree structure
-          # max_depth: -1
-          # num_leaves: 50
-          # subsample: 0.8
-          # min_child_samples: 20
+          max_depth: -1
+          num_leaves: 50
+          subsample: 0.8
+          min_child_samples: 20
         
           ## Learning
-          # learning_rate: 0.1
-          # n_estimators: 100
+          learning_rate: 0.1
+          n_estimators: 100
           # is_unbalance: true
           
           # ────────────────────────────────────────────────
           # XGBoost default parameters (uncomment model_type: xgb to activate)
           # These are the values you have in _get_default_params() for 'xgb'
           # ────────────────────────────────────────────────
-          verbosity: 0
-          n_estimators: 100
-          learning_rate: 0.1
-          max_depth: 6
-          min_child_weight: 1
-          gamma: 0
-          subsample: 1.0
-          colsample_bytree: 1.0
-          reg_lambda: 0.0
-          reg_alpha: 0.0
-          tree_method: hist
-          n_jobs: 1              # n_jobs: -1 -> All cores (can be aggressive)
+          # verbosity: 0
+          # n_estimators: 100
+          # learning_rate: 0.1
+          # max_depth: 6
+          # min_child_weight: 1
+          # gamma: 0
+          # subsample: 1.0
+          # colsample_bytree: 1.0
+          # reg_lambda: 0.0
+          # reg_alpha: 0.0
+          # tree_method: hist
+          # n_jobs: 1              # n_jobs: -1 -> All cores (can be aggressive)
         
