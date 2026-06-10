@@ -1,0 +1,27 @@
+deps:
+  model:
+    encoder_path: models/uc3m_model/encoding
+    model_path: models/uc3m_model
+outs:
+  env_path_name: output_path
+  output_folder: inference
+params:
+  binary_feats: []
+  binary_type: PlusMinusOne
+  bincat_dict:
+    schedule_L1: 24x7
+  nlp_feats: []
+  numeric_feats:
+  - ctx_tramitador_interarrival_mean
+  - ctx_tramitador_interarrival_median
+  - ctx_tramitador_interarrival_min
+  - ctx_tramitador_interarrival_std
+  - ctx_tramitador_interarrival_max
+  - ctx_tramitador_interarrival_count
+  numeric_imputation_enabled: false
+  numeric_imputation_values: {}
+  ohe_feats: []
+  purely_categorical_feats: []
+  subversion: 20251121-172455
+  text_enc: []
+  verbose: true

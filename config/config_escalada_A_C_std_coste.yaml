@@ -1,0 +1,911 @@
+# config/config_20251121.yaml
+session:
+  date: "20251121-172455"
+  verbose: true
+
+paths:
+  data_raw: "data/interim/raw/dataset_2025_febrero.csv"
+  weights: "sample_weight_dinamic_expertise"
+  model_root: "models/uc3m_model/"
+  subversion: "20251121-172455"
+
+data:
+  labels: ["escalada"]               # o ["escalada", "reportado"]
+  timestamp_col: "@timestamp0"
+  time_format: "%Y-%m-%d %H:%M:%S"
+  months_train: 12
+  months_val: 0        # null / 0 -> NO validation split (keeps old behavior)
+  months_test: 4
+  date_ref: "last"                    # o "2025-09-30"
+
+preprocessing:
+  drop_titulo: ["lucia", "cert-eu"]
+  projects_drop: ["insta", "onodajunjiro", "savonlinna", "savonlinna_pre"]
+  uniform:
+    enabled: true # false # 
+    mode: "dynamic"
+    weight_positive: 1
+    
+  feature_selection:
+    alarm_features: true   # ← características estáticas del evento (título, severidad, AlertLevel, etc.)
+    context_features: true # ← solo las estadísticas contextuales (ctx_*)
+  
+  contextual:
+      # Activa o desactiva completamente el cálculo de features contextuales.
+      enabled: true
+      # Ventana de tiempo principal para todas las estadísticas rodantes (rolling stats).
+      # Ejemplos: "60min", "1h", "30min", etc.
+      window: "6h" # "30min" # "1h" # "30min" 
+      rolling_closed:
+        count_stats: "left"             # "left": para conteos y estadísticas de carga (evita leakage)
+        interarrival_stats: "both" # "right" #      # "right": para interarrival (necesita timestamp actual)
+      
+      # -------------------------------------------------------------------------
+      # ENTITY-SPECIFIC STATS (Configuración leída por 'stats_cfg' en el código)
+      #
+      # Configuración optimizada para generar las 20 features contextuales más consistentes
+      # y predictivas para la etiqueta "escalada", según análisis de correlación point-biserial.
+      # -------------------------------------------------------------------------
+
+      tramitador_stats:
+        enabled: true
+
+        # Conteos: alarm_count, count_mean, count_median, count_max, count_min, count_std
+        count: ["count"] # ["count", "mean", "std", "median", "max", "min"]
+
+        # Interarrivals: interarrival_mean, interarrival_min, interarrival_median, interarrival_std, interarrival_max
+        interarrival: ["mean", "max", "min", "std", "median"] # ["mean", "std", "median", "min", "max"]
+
+        include_severity: false
+        log_transform_counts: true # false # 
+
+      proyecto_stats:
+        enabled: false # true
+
+        # Conteos: alarm_count, count_mean, count_median, count_max, count_min
+        count: [] # ["count", "mean", "std", "median", "max", "min"]
+
+        # Interarrivals: interarrival_min, interarrival_mean, interarrival_median, interarrival_std, interarrival_max
+        interarrival: ["mean", "max", "min", "std", "median"] # ["mean", "std", "median", "min", "max"]
+
+        include_severity: false
+        log_transform_counts: true
+
+      soc_stats:
+        enabled: false # true
+
+        # Solo alarm_count (la única con señal débil pero consistente)
+        count: ["count", "mean", "max", "min", "std", "median"] # ["count", "mean", "std", "median", "max", "min"] # ["count"]
+
+        # Interarrivals: interarrival_mean, interarrival_min
+        interarrival: [] # ["mean", "min"]
+
+        include_severity: false
+        log_transform_counts: true
+    
+      # -------------------------------------------------------------------------
+      # Extra features (Configuración leída por 'extra_cfg' en el código)
+      # 
+      # Flags que controlan funcionalidades complementarias (no estadísticas base).
+      # -------------------------------------------------------------------------
+      extra_features:
+        # Parámetro opcional: Límite superior (clipping) para el tiempo de inter-llegada en segundos.
+        max_interarrival_s: null # 3600 # (1 horas)
+        
+        multiscale_windows:
+          # Si calcular conteos en ventanas corta y larga (y su ratio).
+          enabled: false
+          # Ventana corta
+          short: "30min" # "15min" NO OK # 
+          # Ventana larga
+          long: "4h" # "2h" NO OK # 
+
+     # -------------------------------------------------------------------------
+     # Reducción y selección de contextual features
+     # -------------------------------------------------------------------------
+          
+      feature_selection:
+        enabled: false                         # Activar/desactivar toda la selección
+        correlation_reduction:                 # Reducción por correlación (siempre recomendada)
+          enabled: true
+          threshold: 0.8                       # Correlación absoluta > este valor → eliminar una
+        permutation_selection:                 # Selección basada en permutation importance (CSV externo)
+          enabled: true
+          csv_filename_pattern: "top_context_features_permutation_{label}_{window}_{entities}_CTXONLY.csv"  # Patrón para buscar el CSV
+          method: "threshold"                  # "threshold" o "top_k"
+          threshold: 0.001                     # importance_mean > este valor
+          top_k: 50                            # Alternativa si method = "top_k"
+
+encoding:
+  binary_type: "PlusMinusOne"
+  # --- OPCIONES DE NORMALIZACIÓN ---
+  # "Standard"       -> COMPATIBILIDAD: Solo escala variables numéricas (AlertLevel/Contexto). NLP y OHE se mantienen crudos.
+  # "Global_Standard" -> RECOMENDADO A+C: Escala TODO el vector final (1046 variables) a media 0 y varianza 1.
+  # "Global_MaxAbs"   -> RECOMENDADO A+C: Escala TODO el vector al rango [-1, 1] sin romper la estructura de ceros (ideal para OHE + NLP).
+  # "Global_MinMax"   -> Escala TODO el vector al rango [0, 1]. # MinMaxOne
+  # "None"            -> SIN ESCALADO: Mantiene los valores originales (crudos) de todas las variables.
+  normalization:  "Standard" # "Global_Standard" # "None" #  "Global_MinMaxOne" # 
+  nlp_encoders: ["CNNmulti512", "SWIVEL20"]
+  bincat_dict: {"schedule_L1": "24x7"}
+
+features:
+  binary: ["schedule_L1", "srcip_exists", "dstip_exists", "srcip_public", "dstip_public"]
+  numeric: ["AlertLevel"]
+  categorical: ["proyecto", "severidad", "srccountry", "dstcountry", "user_str", "protocol_str", "status_str", "use_case_id"]
+  nlp:
+    - ["titulo_investigacion", "use_case_name", "url_str", "id_str"]
+    - ["extra_data_str", "action_str", "fuente"]
+    - ["alert_name"]
+
+training:
+  n_simus: 3                     # Number of repeated fits per hyperparameter configuration
+  model_selection: "conf"        # "conf" = choose by mean benefit across simulations; "ind" = choose by best single run
+  final_refit: false              # If true, retrain the best configuration after model selection before saving/evaluating it. If false, reuse the best model already trained during the search; useful for slow models or single-configuration tests. Forced to true when parallelize_configs=true.
+  parallelize_configs: false     # If true, evaluate different configurations in parallel
+  parallel_jobs: 32               # Number of workers used when parallelize_configs=true
+
+  cost:
+    escalada: {neg: 1, pos: 3}   # External class-cost ratio for label "escalada"; used in benefit computation and, if enabled, in sample_weight/internal weighting
+    reportado: {neg: 2, pos: 1}  # External class-cost ratio for label "reportado"; same interpretation as above
+
+  # -------------------------------------------------------------------------
+  # Modo de entrenamiento
+  # -------------------------------------------------------------------------
+  feature_mode: "global"        # "global" → modelo único con todas las columnas
+                                  # "ensemble" → dos modelos independientes + ensemble
+
+  # -------------------------------------------------------------------------
+  # Configuración del ensemble (solo activo si feature_mode: "ensemble")
+  # -------------------------------------------------------------------------
+  ensemble:
+    # ---------------------------------------------------------------------
+    # Modelos del Ensemble (Referencia a 'training: models' por nombre)
+    # ---------------------------------------------------------------------
+    alarm_model_name: "LGBMClassifier" # "RandomForestClassifier" # "XGBClassifier" #  "MLPBayesBinW"  # "LGBMClassifier" #  # Modelo para Alarm Features
+    context_model_name: "LogisticRegression_L2" # "SGDClassifier_LR" # "XGBClassifier" #   "LGBMClassifier" # "LGBMClassifier" # Modelo para Context Features
+    
+    # Fusion layer:
+    # - fixed: deterministic score fusion rules
+    # - logreg: logistic meta-model
+    # - mlp: MLP meta-model
+    # - em_gate: EM-based gating model
+    fusion_layer: "fixed"
+    # Only used when fusion_layer == "fixed"
+    fixed_fusion_modes: ["min"] # ["linear", "min", "product", "geometric", "alarm_only_gate"]
+    # ---------------------------------------------------------------------
+    # Peso del modelo alarm_features (α ∈ [0.0, 1.0])
+    # ---------------------------------------------------------------------
+    alpha:                        # Peso del modelo alarm_features (α ∈ [0.0, 1.0])
+      value: 0.2                 # ← valor usado si optimize: false
+      optimize: true              # ← si true, ignora value y barre el rango
+      start: 0.0
+      stop: 1.0
+      steps: 21                   # → 21 valores: 0.00, 0.05, ..., 1.00
+
+    # ---------------------------------------------------------------------
+    # Umbral de decisión final
+    # ---------------------------------------------------------------------
+    threshold:                    # Umbral de decisión final
+      value: 0.59                 # ← valor usado si optimize: false
+      optimize: true              # ← si true, ignora value y barre el rango
+      start: 0.10
+      stop: 0.90
+      steps: 81                   # → 81 valores: paso 0.01
+
+    # ---------------------------------------------------------------------
+    # Criterio para elegir la mejor combinación
+    # ---------------------------------------------------------------------
+    selection_criteria: "max_beneficio"   # "max_beneficio" o "min_fn" (prioriza FN=0)
+    
+    # ---------------------------------------------------------------------
+    # Meta-model parameters
+    # Only used when fusion_layer == "logreg" or "mlp"
+    # ---------------------------------------------------------------------
+    logreg_C: 10.0
+    
+  models:
+      # ------------------------------------------------------------------
+      # Random Forest - Escalada / A+C / std / costes
+      # Mejor configuración RF reproducible observada con pkl de Marce.
+      #
+      # Mejor resultado reproducible:
+      # BayesBenefit=0.89767, BA=0.8480, pD=0.9474, pFA=0.2514
+      #
+      # Mejor configuración observada:
+      # criterion: log_loss
+      # n_estimators: 25
+      # max_leaf_nodes: 8
+      # class_weight: balanced
+      #
+      # Costes usados:
+      # escalada: neg=1, pos=3
+      #
+      # Referencia tabla RF / A+C / std / costes:
+      # BayesBenefit=0.9121, BA=0.8768, pD=0.9474, pFA=0.1938
+      #
+      # Comparación:
+      #   Tabla : BayesBenefit=0.9121, BA=0.8768, pD=0.9474, pFA=0.1938
+      #   Actual: BayesBenefit=0.89767, BA=0.8480, pD=0.9474, pFA=0.2514
+      #
+      # Comentario:
+      # La configuración iguala exactamente la detección de la tabla, con
+      # pD=0.9474, y mejora claramente el resultado preliminar anterior. La
+      # diferencia restante frente a la referencia se debe a una falsa alarma
+      # superior, pFA=0.2514 frente a 0.1938, lo que reduce BA y BayesBenefit.
+      # El resultado queda cerca de la tabla y reproduce bien el punto de
+      # detección, aunque no alcanza el mismo nivel de falsa alarma.
+      #
+      # Se congela como mejor configuración RF reproducible observada para
+      # Escalada / A+C / std / costes asimétricos, salvo que el resto del
+      # barrido actual encuentre una configuración con mayor BayesBenefit.
+      # ------------------------------------------------------------------
+      - name: "RandomForestClassifier_escalada_A_C_std_coste_pkl_Marce"
+        enabled: false
+        class: "sklearn.ensemble.RandomForestClassifier"
+        params:
+          n_jobs: 1
+          random_state: 42
+          class_weight: "balanced"
+          criterion: "log_loss"
+        dynamic_params:
+          n_estimators: [25]
+          max_leaf_nodes: [8]
+
+
+      # ------------------------------------------------------------------
+      # LightGBM - Escalada / A+C / std / costes
+      # Última prueba para desplazar el punto operativo hacia más detección.
+      #
+      # Mejor resultado actual:
+      # BayesBenefit=0.75339, BA=0.8226, pD=0.6842, pFA=0.0391
+      #
+      # Mejor configuración actual:
+      # boosting_type: gbdt
+      # n_estimators: 100
+      # learning_rate: 0.1
+      # max_depth: 2
+      # num_leaves: 7
+      # min_child_samples: 5
+      # subsample: 1.0
+      # colsample_bytree: 1.0
+      # is_unbalance: true
+      #
+      # Costes usados:
+      # escalada: neg=1, pos=3
+      #
+      # Referencia tabla LightGBM / A+C / std / costes:
+      # BayesBenefit=0.9162, BA=0.8324, pD=1.0000, pFA=0.3351
+      #
+      # Comparación:
+      #   Tabla : BayesBenefit=0.9162, BA=0.8324, pD=1.0000, pFA=0.3351
+      #   Actual: BayesBenefit=0.75339, BA=0.8226, pD=0.6842, pFA=0.0391
+      #
+      # Comentario:
+      # Los barridos con gbdt y dart quedan anclados en pD=0.6842. El modelo
+      # es demasiado conservador: logra pFA muy baja, pero no se aproxima a la
+      # detección de la tabla. Esta última prueba reduce la estructura del árbol
+      # y explora más iteraciones con learning_rate moderado para comprobar si
+      # aparece un punto con mayor pD. Se mantiene is_unbalance=true y no se usa
+      # scale_pos_weight manual.
+      #
+      # No se congela todavía. Si no supera BayesBenefit=0.75339, congelar la
+      # configuración actual como mejor LightGBM reproducible observado.
+      # ------------------------------------------------------------------
+      - name: "LGBMClassifier_escalada_A_C_std_coste_pkl_Marce"
+        enabled: false
+        class: "lightgbm.LGBMClassifier"
+        params:
+          boosting_type: "gbdt"
+          force_col_wise: true
+          verbosity: -1
+          random_state: 42
+          n_jobs: 1
+          is_unbalance: true
+          subsample: 1.0
+          colsample_bytree: 1.0
+        dynamic_params:
+          n_estimators: [100]
+          learning_rate: [0.1]
+          max_depth: [2]
+          num_leaves: [7]
+          min_child_samples: [5]
+
+      # ------------------------------------------------------------------
+      # XGBoost - Escalada / A+C / std / costes
+      # Mejor configuración XGBoost reproducible observada con pkl de Marce.
+      #
+      # Mejor resultado reproducible:
+      # BayesBenefit=0.84528, BA=0.7432, pD=0.9474, pFA=0.4610
+      #
+      # Mejor configuración observada:
+      # booster: gbtree
+      # tree_method: hist
+      # grow_policy: lossguide
+      # scale_pos_weight: auto
+      # n_estimators: 100
+      # learning_rate: 0.025
+      # max_depth: 1
+      # min_child_weight: 1
+      # subsample: 1.0
+      # colsample_bytree: 1.0
+      #
+      # Costes usados:
+      # escalada: neg=1, pos=3
+      #
+      # Referencia tabla XGBoost / A+C / std / costes:
+      # BayesBenefit=0.8741, BA=0.8007, pD=0.9474, pFA=0.3459
+      #
+      # Comparación:
+      #   Tabla : BayesBenefit=0.8741, BA=0.8007, pD=0.9474, pFA=0.3459
+      #   Actual: BayesBenefit=0.84528, BA=0.7432, pD=0.9474, pFA=0.4610
+      #
+      # Comentario:
+      # La configuración iguala exactamente la detección de la tabla, con
+      # pD=0.9474, y mejora de forma clara el punto preliminar inicial. La
+      # diferencia restante frente a la referencia se debe a una falsa alarma
+      # superior, pFA=0.4610 frente a 0.3459, lo que reduce BA y BayesBenefit.
+      # El resultado queda por debajo de la tabla, pero reproduce correctamente
+      # el nivel de detección publicado.
+      #
+      # Se congela como mejor configuración XGBoost reproducible observada para
+      # Escalada / A+C / std / costes asimétricos, usando BayesBenefit como
+      # criterio principal de selección.
+      # ------------------------------------------------------------------
+      - name: "XGBClassifier_escalada_A_C_std_coste_pkl_Marce"
+        enabled: false
+        class: "xgboost.XGBClassifier"
+        params:
+          eval_metric: "logloss"
+          random_state: 42
+          n_jobs: 1
+          tree_method: "hist"
+          booster: "gbtree"
+          grow_policy: "lossguide"
+          scale_pos_weight: "auto"
+          min_child_weight: 1
+        dynamic_params:
+          n_estimators: [100]
+          learning_rate: [0.025]
+          max_depth: [1]
+          subsample: [1.0]
+          colsample_bytree: [1.0]
+  
+      # ------------------------------------------------------------------
+      # Logistic Regression - Escalada / A+C / std / costes
+      # Mejor configuración LR reproducible observada con pkl de Marce.
+      #
+      # Mejor resultado reproducible:
+      # BayesBenefit=0.76077, BA=0.8373, pD=0.6842, pFA=0.0096
+      #
+      # Mejor configuración observada:
+      # solver: lbfgs
+      # penalty: l2
+      # C: 300
+      # class_weight: balanced
+      # max_iter: 5000
+      #
+      # Costes usados:
+      # escalada: neg=1, pos=3
+      #
+      # Referencia tabla LR / A+C / std / costes:
+      # BayesBenefit=0.7850, BA=0.7804, pD=0.7895, pFA=0.2286
+      #
+      # Comparación:
+      #   Tabla : BayesBenefit=0.7850, BA=0.7804, pD=0.7895, pFA=0.2286
+      #   Actual: BayesBenefit=0.76077, BA=0.8373, pD=0.6842, pFA=0.0096
+      #
+      # Comentario:
+      # La configuración mejora la BA de la tabla y reduce de forma muy clara
+      # la falsa alarma, pero queda por debajo en detección. Bajo costes
+      # asimétricos, la pérdida de pD penaliza el BayesBenefit, que queda por
+      # debajo de la referencia. El punto operativo es más conservador que el
+      # publicado: prioriza una pFA muy baja frente a una menor detección.
+      #
+      # Se congela como mejor configuración Logistic Regression reproducible
+      # observada para Escalada / A+C / std / costes asimétricos, usando
+      # BayesBenefit como criterio principal de selección.
+      # ------------------------------------------------------------------
+      - name: "LogisticRegression_escalada_A_C_std_coste_pkl_Marce"
+        enabled: false
+        class: "sklearn.linear_model.LogisticRegression"
+        params:
+          random_state: 42
+          class_weight: "balanced"
+          max_iter: 5000
+          n_jobs: 1
+          penalty: "l2"
+          solver: "lbfgs"
+        dynamic_params:
+          C: [300]
+
+      # ------------------------------------------------------------------
+      # 5. MLPBayesBinW - 
+      # ------------------------------------------------------------------          
+    
+      - name: "MLPBayesBinW"
+        enabled: false
+        class: "libraries.mlpbayesian2.MLPBayesBinW"
+        params:
+          learning_rate_init: 0.0001
+          momentum: 0.9
+          learning_rate_inc: 1.05
+          learning_rate_dec: 2.0
+          update: "momentum"
+          type_batch: "representative"
+          type_init: "uniform"
+          warm_start: false
+          flag_evo: false
+          parzen_params: ["gauss", 1, 0]          # [tipo, ancho, offset]
+          class_prob: [0.5, 0.5]                  # será sobrescrito si quieres
+          n_epoch: 1000                           # número máximo de épocas
+          # n_batch: 250
+        dynamic_params:
+          layers_size: [[200]]                    # [1 capa con 100 neuronas]
+          # layers_size: [[100, 50], [200]]      # ← ejemplos para más capas
+          activations: [["relu", "identity"]]
+          drop_out: [[0.0, 0.2]]                # dropout por capa (lista vacía = sin dropout)
+          n_batch: [128] # , 256]
+          
+      # ------------------------------------------------------------------
+      # LSEnsemble + CalibratedBooster(RF) - Escalada / A+C / std / costes
+      # Mejor configuración LSEnsemble reproducible observada con pkl de Marce.
+      #
+      # Mejor resultado reproducible:
+      # BayesBenefit=0.85792, BA=0.7158, pD=1.0000, pFA=0.5683
+      #
+      # Mejor configuración observada:
+      # base_learner: CalibratedBooster
+      # input_size: 1036
+      # alpha: 0.0
+      # beta: 0.025
+      # QC: 0.9
+      # Q_RB_S: 1
+      # Q_RB_C: 1
+      # num_experts: 11
+      # class_cost: [1.0, 3.0]
+      #
+      # Base learner CalibratedBooster:
+      # model_type: rf
+      # task: regression
+      # output_act: 0
+      #
+      # Base RF:
+      # criterion: squared_error
+      # n_estimators: 50
+      # max_depth: null
+      # max_leaf_nodes: 8
+      # n_jobs: 1
+      # random_state: 42
+      #
+      # Costes usados:
+      # escalada: neg=1, pos=3
+      #
+      # Referencia tabla Bayesian MLP / A+C / std / costes:
+      # Se usa como referencia porque LSEnsemble no aparece como fila propia
+      # en la tabla del paper. La comparación es indirecta frente al AMLP,
+      # que es el base learner natural de referencia.
+      # BayesBenefit=0.7648, BA=0.7928, pD=0.7368, pFA=0.1512
+      #
+      # Comparación:
+      #   Tabla : BayesBenefit=0.7648, BA=0.7928, pD=0.7368, pFA=0.1512
+      #   Actual: BayesBenefit=0.85792, BA=0.7158, pD=1.0000, pFA=0.5683
+      #
+      # Comentario:
+      # La configuración LSEnsemble con CalibratedBooster(RF) supera claramente
+      # el BayesBenefit de la referencia indirecta Bayesian MLP / AMLP. La mejora
+      # se debe a detección completa, pD=1.0000 frente a 0.7368, aunque a costa
+      # de una falsa alarma mucho mayor. Por ello, BA queda por debajo de la
+      # tabla, pero el beneficio mejora bajo costes asimétricos. Frente a la
+      # configuración previa con QC=1 y n_estimators=25, esta variante aumenta
+      # BayesBenefit de 0.84842 a 0.85792.
+      #
+      # Se congela como mejor configuración LSEnsemble reproducible observada
+      # para Escalada / A+C / std / costes asimétricos, usando BayesBenefit como
+      # criterio principal de selección.
+      # ------------------------------------------------------------------
+      - name: "LSEnsemble_CalibratedBooster_RF_escalada_A_C_std_coste_pkl_Marce"
+        enabled: false
+        class: "libraries.lsensemble.LSEnsemble"
+        params:
+          base_learner: "CalibratedBooster"
+          input_size: 1036
+          alpha: 0.0
+          beta: 0.025
+          QC: 0.9
+          Q_RB_S: 1
+          Q_RB_C: 1
+          num_experts: 11
+          class_cost: [1.0, 3.0]
+          active_base_learner_config:
+            model_type: "rf"
+            task: "regression"
+            output_act: 0
+            model_params:
+              n_jobs: 1
+              random_state: 42
+              criterion: "squared_error"
+              n_estimators: 50
+              max_depth: null
+              max_leaf_nodes: 8
+      - name: "LSEnsemble_Escalada_A_C_std_coste_pkl_Marce"
+        enabled: true
+        class: libraries.labelswitching.LSEnsemble
+
+        # ------------------------------------------------------------------
+        # General LSEnsemble configuration
+        # ------------------------------------------------------------------
+        params:
+          # Base learner used as expert inside the Label Switching Ensemble.
+          # Options: AMLP, DAMLP, LogReg, Parzen, CalibratedBooster.
+          #
+          # The specific parameters of each base learner are defined below in
+          # base_learner_configs. Only the block matching this value is used.
+          base_learner: CalibratedBooster # AMLP # LogReg # Parzen # DAMLP #
+
+          # Calibration method applied after the base learner prediction.
+          # Usually null for AMLP / LogReg unless explicit calibration is needed.
+          #
+          # For CalibratedBooster, this value is passed to the wrapper and can
+          # be used by its internal calibration logic.
+          #
+          # Recommended:
+          #   - regression     : isotonic
+          #   - classification : sigmoid or isotonic
+          calibration_method: null # isotonic # sigmoid #
+
+          # ----------------------------------------------------------------
+          # Base learner specific configuration
+          # ----------------------------------------------------------------
+          # IMPORTANT:
+          # This block is inside params on purpose.
+          #
+          # This keeps src/training.py model-agnostic: it only needs to pass
+          # params to the model constructor. LSEnsemble itself interprets this
+          # structure and selects the block associated with params.base_learner.
+          #
+          # Only the block matching params.base_learner should be used.
+          # These parameters are not global LSEnsemble parameters.
+          # They are passed to the selected expert constructor.
+          base_learner_configs:
+
+            # --------------------------------------------------------------
+            # AMLP: Asymmetric MLP expert
+            # --------------------------------------------------------------
+            AMLP:
+              # ------------------------------------------------------------
+              # Architecture
+              # ------------------------------------------------------------
+              # Hidden layer size of each AMLP expert.
+              hidden_size: 30 # 60
+
+              # Activation function used in the hidden layer.
+              # Options depend on ACTIVATION_FUNCTIONS in labelswitching.py.
+              activation_fn: tanh
+
+              # Output compression mode.
+              # 0 = linear
+              # 1 = compressed tanh type 1
+              # 2 = compressed tanh type 1
+              output_act: 1
+
+              # Dropout probability inside the AMLP expert.
+              drop_out: 0.0
+
+              # ------------------------------------------------------------
+              # Training control
+              # ------------------------------------------------------------
+              # Global training debug flag for this expert.
+              # If true, prints epoch-level and optimizer-level information.
+              debug: false # true #  
+
+              # Main optimizer mode.
+              #
+              # lbfgs:
+              #   Full-batch LBFGS only. n_batch is ignored.
+              #
+              # warm_start_lbfgs:
+              #   First trains with a minibatch optimizer, then refines with
+              #   full-batch LBFGS without reinitializing weights.
+              #
+              # adamw / adam / rmsprop / sgd:
+              #   Minibatch training only. n_batch and mode are used.
+              optim: lbfgs #  warm_start_lbfgs # adamw # adam # rmsprop # sgd #
+
+              # Number of epochs for the main optimizer.
+              #
+              # If optim=lbfgs:
+              #   Number of LBFGS outer epochs.
+              #
+              # If optim=warm_start_lbfgs:
+              #   Number of LBFGS refinement epochs.
+              #
+              # If optim is minibatch:
+              #   Number of minibatch training epochs.
+              n_epoch: 1
+
+              # Batch generation / sampling mode.
+              #
+              # Used by minibatch optimizers and by the warm-start phase.
+              # Ignored by pure full-batch LBFGS.
+              #
+              # random           : random minibatches.
+              # representative   : class-proportional batches with minority repetition.
+              # class_equitative : approximately balanced class batches.
+              mode: random # class_equitative # representative #
+
+              # Minibatch size.
+              #
+              # Used by minibatch optimizers and by the warm-start phase.
+              # Ignored by pure full-batch LBFGS.
+              n_batch: 1024 # "auto"
+
+              # Learning rate for minibatch-only training.
+              # If null, the optimizer default is used.
+              learning_rate: null
+
+              # Weight decay for minibatch-only training.
+              weight_decay: 0.0
+
+              # ------------------------------------------------------------
+              # Early stopping
+              # ------------------------------------------------------------
+              early_stopping: true
+
+              # Number of consecutive epochs without sufficient improvement.
+              es_patience: 10
+
+              # Minimum relative improvement required to reset patience.
+              es_tol: 0.0001
+
+              # ------------------------------------------------------------
+              # LBFGS-specific configuration
+              # ------------------------------------------------------------
+              # Used when optim=lbfgs or optim=warm_start_lbfgs.
+              lbfgs_max_iter: 150
+              lbfgs_max_eval: 150
+
+              # ------------------------------------------------------------
+              # Warm-start configuration
+              # ------------------------------------------------------------
+              # Used only when optim=warm_start_lbfgs.
+              #
+              # The warm-start phase uses n_batch and mode from above, so the
+              # same batch policy is used for minibatch-only and warm-start runs.
+              warm_start:
+                # Minibatch optimizer used before LBFGS refinement.
+                optim: rmsprop # adamw # adam # sgd #
+
+                # Number of minibatch epochs before LBFGS.
+                n_epoch: 300
+
+                # Learning rate used during warm-start.
+                learning_rate: 0.003
+
+                # Weight decay used during warm-start.
+                weight_decay: 0.0001
+
+                # Optional debug flag for warm-start only.
+                # If null, it inherits AMLP.debug.
+                debug: false # true #  null #
+
+            # --------------------------------------------------------------
+            # DAMLP: Deep Asymmetric MLP expert
+            # --------------------------------------------------------------
+            DAMLP:
+              # Hidden architecture for the deep asymmetric MLP.
+              hidden_size: 30
+              hidden_layer_sizes: [30]
+
+              # Hidden activation and output compression.
+              activation_fn: tanh
+              output_act: 1
+
+              # Dropout probability.
+              drop_out: 0.0
+
+              # Training configuration.
+              n_batch: 1024
+              n_epoch: 40
+              mode: class_equitative
+
+              # Optimizer configuration.
+              optim: warm_start_lbfgs
+              warm_start_optim: adamw
+              warm_start_n_epoch: 300
+              warm_start_learning_rate: 0.001
+              warm_start_weight_decay: 0.0001
+              warm_start_debug: false
+            # --------------------------------------------------------------
+            # LogReg: Torch logistic regression expert
+            # --------------------------------------------------------------
+            LogReg:
+                # Forward output used outside fit(), i.e. inside LSEnsemble inference.
+                # This makes the trained linear model behave like an LS-compatible expert.
+                output_mode: asymmetric_tanh
+                eval_output_mode: asymmetric_tanh
+              
+                # Forward output used only during fit().
+                # BCEWithLogitsLoss requires raw, unbounded linear scores.
+                train_output_mode: logits
+              
+                # Asymmetric output compression mode used outside fit().
+                output_act: 1
+              
+                # ------------------------------------------------------------
+                # Training configuration
+                # ------------------------------------------------------------
+                # IMPORTANT:
+                # With LBFGSScipy, n_epoch is the number of external optimizer.step()
+                # calls. Keep it at 1 for sklearn-like behavior.
+                n_epoch: 1
+              
+                # Ignored by pure LBFGS, but kept for compatibility.
+                n_batch: 1024
+              
+                # Ignored by pure LBFGS, but kept for compatibility.
+                mode: random
+              
+                # Use the project LBFGSScipy optimizer through TorchLSBase.
+                optim: lbfgs
+              
+                # Use BCEWithLogits with internal conversion {-1,+1} -> {0,1}.
+                loss_fn: BCE_logit # MSE # 
+              
+                # ------------------------------------------------------------
+                # Logistic regression regularization
+                # ------------------------------------------------------------
+                C:  0.0013 # 0.0013 #  null # 
+                penalty: l2 #  null # 
+                class_weight:  "balanced" # null #
+              
+                # ------------------------------------------------------------
+                # LBFGS-specific configuration
+                # ------------------------------------------------------------
+                # Practical value for search/debug. Increase only for final checks.
+                lbfgs_max_iter: 300
+                lbfgs_max_eval: 400
+              
+                # ------------------------------------------------------------
+                # Other controls
+                # ------------------------------------------------------------
+                early_stopping: false
+                random_state: 42
+
+            # --------------------------------------------------------------
+            # Parzen / MLPBayesSwitch expert
+            # --------------------------------------------------------------
+            Parzen:
+              hidden_size: 30
+              drop_out: 0.0
+              n_batch: 1024
+              n_epoch: 40
+              mode: representative # class_equitative #
+
+            # --------------------------------------------------------------
+            # CalibratedBooster: wrapper for tree/linear sklearn-like models
+            # --------------------------------------------------------------
+            CalibratedBooster:
+              # Internal model family used inside CalibratedBooster.
+              # Options: lgbm, xgb, rf, logreg.
+              model_type: rf # logreg # lgbm # xgb # 
+
+              # Internal prediction task.
+              # Options: classification or regression.
+              task: regression # classification #
+
+              # Output compression mode of CalibratedBooster.
+              # 0 = linear
+              # 1 = tanh-based
+              # 2 = scaled tanh
+              output_act: 0
+
+              # Internal model-specific configurations.
+              #
+              # Only the block matching model_type is merged into the
+              # CalibratedBooster constructor.
+              model_configs:
+
+                # ----------------------------------------------------------
+                # LightGBM configuration
+                # ----------------------------------------------------------
+                lgbm:
+                  boosting_type: gbdt
+                  n_jobs: 1
+                  force_col_wise: true
+                  verbosity: -1
+
+                  # Tree structure.
+                  num_leaves: 3
+                  max_depth: 2
+                  # subsample: 0.8
+                  min_child_samples: 30
+                  colsample_bytree: 1.0
+
+                  # Learning.
+                  learning_rate: 0.075
+                  n_estimators: 100
+
+                  # Native LightGBM imbalance handling.
+                  # Use this instead of scale_pos_weight for LGBM in this project.
+                  is_unbalance: true
+
+                # ----------------------------------------------------------
+                # XGBoost configuration
+                # ----------------------------------------------------------
+                xgb:
+                  eval_metric: logloss
+                  random_state: 42
+                  n_jobs: 1
+                  tree_method: hist
+                  booster: gbtree
+
+                  # Native XGBoost imbalance handling.
+                  # "auto" should be resolved at runtime as:
+                  # scale_pos_weight = n_negative / n_positive.
+                  scale_pos_weight: auto
+
+                  n_estimators: 30
+                  learning_rate: 0.1
+                  max_depth: 2
+                  subsample: 1.0
+                  colsample_bytree: 0.8
+
+                # ----------------------------------------------------------
+                # Random Forest configuration
+                # ----------------------------------------------------------
+                rf:
+                  n_jobs: 1
+                  random_state: 42
+                  criterion: squared_error # log_loss # gini
+                  n_estimators: 50
+                  max_depth: null
+                  max_leaf_nodes: 8
+ 
+                # ----------------------------------------------------------
+                # Logistic Regression configuration inside CalibratedBooster
+                # ----------------------------------------------------------
+                logreg:
+                  random_state: 42
+                  class_weight: balanced
+                  max_iter: 3000
+                  tol: 0.0001
+                  n_jobs: 1
+                  solver: lbfgs
+                  penalty: l2
+                  C: 0.0013
+
+        # ------------------------------------------------------------------
+        # Label Switching Ensemble optimization flags
+        # ------------------------------------------------------------------
+        # SW   : optimize / use switching mechanism.
+        # QC   : optimize cost ratio QC if enabled.
+        # RI_C : optimize classification rebalancing factor if enabled.
+        # RI_P : optimize population / neutral rebalancing factor if enabled.
+        LSE_optimization:
+          SW: true
+          QC: true
+          RI_C: false
+          RI_P: false
+          
+        # ------------------------------------------------------------------
+        # Global dynamic parameters of the Label Switching Ensemble
+        # ------------------------------------------------------------------
+        dynamic_params:
+          # Asymmetric switching parameters.
+          #
+          # alpha: majority → minority switching factor.
+          # beta : minority → majority switching factor.
+          alpha: [0.0] # ['auto', 5]
+          beta: [0.025, 0.03, 0.04]
+
+          # Cost and rebalancing factors.
+          #
+          # Q_C    : Bayes decision cost ratio QC = (C10 - C00) / (C01 - C11).
+          # Q_RB_S : neutral / population rebalancing factor.
+          # Q_RB_C : classification-oriented rebalancing factor.
+          Q_C: [0.9] # [1, 0.5, 0.33333, 0.25]
+          Q_RB_S: ['auto', 5] # ['full'] # [1, 2, 4, 8]
+          Q_RB_C: ['full']    # ['auto', 5] # [1, 2, 4, 8]
+
+          # Ensemble structure.
+          num_experts: [11]

@@ -2,11 +2,139 @@
 import os
 import logging
 import pickle
+
 import pandas as pd
+
 from libraries.uc3mcod2 import func_encoding2
 
 logger = logging.getLogger(__name__)
 
+
+def _clone_cfg(cfg):
+    """
+    Deep-copy a config dictionary using pickle serialization.
+
+    Parameters
+    ----------
+    cfg : dict
+        Configuration dictionary.
+
+    Returns
+    -------
+    dict
+        Deep-copied configuration.
+    """
+    return pickle.loads(pickle.dumps(cfg))
+
+
+def _normalize_split_indices(split_idx):
+    """
+    Normalize split index containers to plain Python int lists.
+
+    Metadata keys starting with "_" are ignored. This prevents accidental
+    propagation of split JSON metadata into encoding logic.
+
+    Parameters
+    ----------
+    split_idx : dict
+        Dictionary with split keys such as train0, test0, val0 and optionally
+        metadata keys.
+
+    Returns
+    -------
+    dict
+        Normalized split dictionary without metadata keys.
+    """
+    normalized = {}
+
+    for key, values in split_idx.items():
+        if key.startswith("_"):
+            continue
+
+        if values is None:
+            normalized[key] = []
+        else:
+            normalized[key] = [int(v) for v in values]
+
+    return normalized
+
+def _validate_split_indices(split_idx, n_rows):
+    """
+    Validate that split indices are positional indices for the current dataframe.
+
+    The encoding stage expects split indices to refer to row positions of the
+    dataframe that is passed to func_encoding2. This function checks:
+    - non-empty split,
+    - index range,
+    - no overlap between partitions.
+
+    Parameters
+    ----------
+    split_idx : dict
+        Normalized split dictionary.
+    n_rows : int
+        Number of rows in the dataframe.
+    """
+    all_indices = []
+    split_sets = {}
+
+    for key, values in split_idx.items():
+        if key.startswith("_"):
+            continue
+
+        split_sets[key] = set(values)
+        all_indices.extend(values)
+
+    if not all_indices:
+        raise ValueError("split_idx is empty. Cannot encode an empty split.")
+
+    min_idx = min(all_indices)
+    max_idx = max(all_indices)
+
+    if min_idx < 0 or max_idx >= n_rows:
+        raise ValueError(
+            "split_idx contains indices outside the dataframe range. "
+            f"n_rows={n_rows}, min_idx={min_idx}, max_idx={max_idx}"
+        )
+
+    split_keys = list(split_sets.keys())
+
+    for pos, key_left in enumerate(split_keys):
+        for key_right in split_keys[pos + 1:]:
+            overlap = split_sets[key_left].intersection(split_sets[key_right])
+
+            if overlap:
+                raise ValueError(
+                    "split_idx contains overlapping partitions: "
+                    f"{key_left} and {key_right} share {len(overlap)} rows."
+                )
+
+
+def _build_uniform_tag(cfg):
+    """
+    Build a compact filename tag for the uniform preprocessing configuration.
+
+    The encoded dataset must depend on preprocessing.uniform.enabled because
+    this option changes the generated sample weights and/or the effective
+    preprocessing applied before encoding.
+
+    Parameters
+    ----------
+    cfg : dict
+        Full configuration dictionary.
+
+    Returns
+    -------
+    str
+        Filename-safe tag describing the uniform preprocessing status.
+    """
+    uniform_cfg = cfg.get("preprocessing", {}).get("uniform", {}) or {}
+
+    if bool(uniform_cfg.get("enabled", False)):
+
+        return "_label_std"
+
+    return "_label_orig"
 
 def get_or_create_encoding(
     df=None,
@@ -15,10 +143,10 @@ def get_or_create_encoding(
     force_recompute=False
 ):
     """
-    Encodes the dataset according to feature_selection.
+    Encode the dataset according to feature_selection.
 
-    Return formats:
-
+    Return formats
+    --------------
     1) feature_mode="global"
        - no val: coded
        - with val: (coded_sel, coded_final)
@@ -44,7 +172,12 @@ def get_or_create_encoding(
     cfg_has_val = (months_val is not None) and (int(months_val) > 0)
 
     # If we have split_idx, val existence is determined by actual indices
-    split_has_val = isinstance(split_idx, dict) and ("val0" in split_idx) and split_idx["val0"] and len(split_idx["val0"]) > 0
+    split_has_val = (
+        isinstance(split_idx, dict)
+        and ("val0" in split_idx)
+        and split_idx["val0"]
+        and len(split_idx["val0"]) > 0
+    )
     has_val = split_has_val if split_idx is not None else cfg_has_val
 
     # ------------------------------
@@ -54,14 +187,26 @@ def get_or_create_encoding(
         logger.info("MODO DUAL → generando dos codificaciones independientes")
 
         # alarm-only cfg
-        cfg_alarm = pickle.loads(pickle.dumps(cfg))
+        cfg_alarm = _clone_cfg(cfg)
         cfg_alarm["preprocessing"]["feature_selection"]["context_features"] = False
-        coded_alarm = _encode_single_group(df, split_idx, cfg_alarm, group_name="alarm", force_recompute=force_recompute)
+        coded_alarm = _encode_single_group(
+            df,
+            split_idx,
+            cfg_alarm,
+            group_name="alarm",
+            force_recompute=force_recompute
+        )
 
         # context-only cfg
-        cfg_context = pickle.loads(pickle.dumps(cfg))
+        cfg_context = _clone_cfg(cfg)
         cfg_context["preprocessing"]["feature_selection"]["alarm_features"] = False
-        coded_ctx = _encode_single_group(df, split_idx, cfg_context, group_name="context", force_recompute=force_recompute)
+        coded_ctx = _encode_single_group(
+            df,
+            split_idx,
+            cfg_context,
+            group_name="context",
+            force_recompute=force_recompute
+        )
 
         # If no val => coded_alarm and coded_ctx are each a single coded_data list
         if not has_val:
@@ -77,8 +222,13 @@ def get_or_create_encoding(
     # ------------------------------
     group = "alarm" if use_alarm else "context"
     logger.info(f"MODO ÚNICO → codificando solo grupo {group}")
-    return _encode_single_group(df, split_idx, cfg, group_name=group, force_recompute=force_recompute)
-
+    return _encode_single_group(
+        df,
+        split_idx,
+        cfg,
+        group_name=group,
+        force_recompute=force_recompute
+    )
 
 def _encode_single_group(
     df,
@@ -88,11 +238,14 @@ def _encode_single_group(
     force_recompute=False
 ):
     """
-    Encode a single group (alarm or context). Backward compatible:
+    Encode a single group (alarm or context).
+
+    Backward compatible behavior
+    ----------------------------
     - If no validation split: returns one coded_data (train/test).
     - If validation split exists (months_val>0 or val0 present): returns (coded_sel, coded_final)
-        * coded_sel   : train/val  (val encoded as x_test)
-        * coded_final : train+val/test
+      * coded_sel   : train/val  (val encoded as x_test)
+      * coded_final : train+val/test
     """
     paths_cfg = cfg["paths"]
     enc_cfg = cfg["encoding"]
@@ -134,23 +287,33 @@ def _encode_single_group(
     coding_dir = os.path.join(paths_cfg["model_root"], "encoding")
     os.makedirs(coding_dir, exist_ok=True)
 
+    # The uniform preprocessing configuration changes the meaning of the encoded
+    # dataset. Therefore, it must be part of the cache filename to avoid loading
+    # incompatible PKL files generated with another preprocessing setting.
+    uniform_tag = _build_uniform_tag(cfg)
+
     coding_path_single = os.path.join(
         coding_dir,
-        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}.pkl"
+        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}{uniform_tag}.pkl"
     )
     coding_path_sel = os.path.join(
         coding_dir,
-        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}_SEL.pkl"
+        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}{uniform_tag}_SEL.pkl"
     )
     coding_path_final = os.path.join(
         coding_dir,
-        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}_FINAL.pkl"
+        f"coded_data_{dataset_name}_{problem_name}{context_tag}{suffix}{uniform_tag}_FINAL.pkl"
     )
 
-    # Decide if validation is enabled:
+    # Decide if validation is enabled
     months_val = cfg.get("data", {}).get("months_val", 0)
     cfg_has_val = (months_val is not None) and (int(months_val) > 0)
-    split_has_val = isinstance(split_idx, dict) and ("val0" in split_idx) and split_idx["val0"] and len(split_idx["val0"]) > 0
+    split_has_val = (
+        isinstance(split_idx, dict)
+        and ("val0" in split_idx)
+        and split_idx["val0"]
+        and len(split_idx["val0"]) > 0
+    )
     has_val = split_has_val if split_idx is not None else cfg_has_val
 
     # Cache loading
@@ -174,11 +337,25 @@ def _encode_single_group(
     if df is None or split_idx is None:
         if has_val:
             raise FileNotFoundError(f"No cache SEL/FINAL for group '{group_name}'")
-        raise FileNotFoundError(f"No cache encoding for group '{group_name}'")
+        raise FileNotFoundError(f"No cache encoding para group '{group_name}'")
+
+    # ------------------------------------------------------------------
+    # Split normalization only.
+    # The dataframe order is defined before splitting and must be preserved
+    # during encoding.
+    # ------------------------------------------------------------------
+    split_idx = _normalize_split_indices(split_idx)
+    _validate_split_indices(split_idx, len(df))
+    
+    logger.info(
+        "Orden de dataframe preservado para encoding [%s]; no se reordena en encoding",
+        group_name,
+    )
 
     # Feature selection by group
     use_alarm = cfg["preprocessing"]["feature_selection"].get("alarm_features", True)
     use_ctx = cfg["preprocessing"]["feature_selection"].get("context_features", True)
+
     if group_name == "context":
         use_alarm = False
 
@@ -227,11 +404,15 @@ def _encode_single_group(
         return coded_single
 
     # Encoding with validation: SEL and FINAL
-    def _merge(a, b):
-        return list(a) + list(b)
-
-    split_sel = {"train0": split_idx["train0"], "test0": split_idx["val0"]}
-    split_final = {"train0": _merge(split_idx["train0"], split_idx["val0"]), "test0": split_idx["test0"]}
+    split_sel = {
+        "train0": split_idx["train0"],
+        "test0": split_idx["val0"],
+    }
+    
+    split_final = {
+        "train0": list(split_idx["train0"]) + list(split_idx["val0"]),
+        "test0": split_idx["test0"],
+    }
 
     logger.info(f"Generando codificación SEL (train/val) [{group_name}] → {coding_path_sel}")
     coded_sel = func_encoding2(
