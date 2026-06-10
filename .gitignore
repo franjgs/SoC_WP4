@@ -29,3 +29,24 @@ config/*.pkl
 htmlcov/
 .coverage
 .pytest_cache/
+
+# Local data, trained models and generated artifacts
+data/
+models/
+*.pkl
+*.pickle
+*.joblib
+*.csv
+*.xlsx
+*.log
+*.out
+*.pt
+*.pth
+*.h5
+*.onnx
+*.npy
+*.npz
+*.docx
+*.pdf
+__pycache__/
+.DS_Store

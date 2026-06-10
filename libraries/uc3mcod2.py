@@ -34,6 +34,8 @@ from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.preprocessing import MaxAbsScaler, MinMaxScaler, StandardScaler, RobustScaler
 from tqdm import tqdm
 
+NUMPY_DTYPE = np.float32
+
 """
 # Establecer el valor de la semilla. Debe ser el mismo en Macario y Birdy.
 SEED_VALUE = 42
@@ -119,73 +121,115 @@ def coding_BIN2(
 
 
 def coding_NUM2(df_train, df_test, numeric_feats, normalization, subversion="prueba", impute_median=False):
+    """
+    Process numerical features with optional median imputation and scaling.
+
+    Behavior rules
+    --------------
+    - If normalization is None or "None", numerical features are returned in
+      their original numeric scale, without any scaler.
+    - In that raw mode, values are not standardized or rescaled.
+    - If a scaler is requested, the output is converted to NUMPY_DTYPE after
+      transformation for memory efficiency and consistency.
+
+    Parameters
+    ----------
+    df_train : pd.DataFrame
+        Training dataframe.
+    df_test : pd.DataFrame
+        Test dataframe.
+    numeric_feats : list
+        Numerical feature names.
+    normalization : str or None
+        Scaling mode. If None or "None", no scaling is applied.
+    subversion : str
+        Experiment subversion used for config/model persistence.
+    impute_median : bool
+        Whether to fill missing values using the training median.
+
+    Returns
+    -------
+    tuple
+        (NUM_train, NUM_test, NUM_labels)
+    """
     scaler = None
-    
+    NUM_labels = list(numeric_feats)
+    imputation_values = {}
+
     if len(numeric_feats) > 0:
-        # Selección del scaler
-        if normalization == "RobustScaler":
-            scaler = RobustScaler()
-        elif normalization == "MinMax":
-            scaler = MinMaxScaler()
-        elif normalization == "MinMaxOne":
-            scaler = MinMaxScaler(feature_range=(-1, 1))
-        elif normalization == "MaxAbs":
-            scaler = MaxAbsScaler()
-        elif normalization == "Standard":
-            scaler = StandardScaler()
-        else:
-            scaler = StandardScaler()
-        
-        NUM_labels = numeric_feats
-        
-        # Imputación opcional con mediana
+        # ------------------------------------------------------------------
+        # 1. Optional median imputation
+        # ------------------------------------------------------------------
         if impute_median:
-            # Calcular valores de imputación usando la mediana del conjunto de entrenamiento
             imputation_values = df_train[numeric_feats].median().to_dict()
-            # Imputar valores faltantes con la mediana
             df_train_imputed = df_train[numeric_feats].fillna(imputation_values)
             df_test_imputed = df_test[numeric_feats].fillna(imputation_values)
         else:
-            # No realizar imputación: mantener los valores NaN tal como están
-            imputation_values = {}
             df_train_imputed = df_train[numeric_feats]
             df_test_imputed = df_test[numeric_feats]
-        
-        # Aplicar escalado
-        NUM_train = scaler.fit_transform(df_train_imputed.to_numpy(dtype=np.float64))
-        
-        if df_test.shape[0] > 0:
-            NUM_test = scaler.transform(df_test_imputed.to_numpy(dtype=np.float64))
+
+        # ------------------------------------------------------------------
+        # 2. No scaling: keep raw numeric values as they come
+        # ------------------------------------------------------------------
+        if normalization in [None, "None"]:
+            NUM_train = df_train_imputed.to_numpy(copy=True)
+
+            if df_test.shape[0] > 0:
+                NUM_test = df_test_imputed.to_numpy(copy=True)
+            else:
+                NUM_test = np.zeros((0, len(numeric_feats)), dtype=NUM_train.dtype)
+
+            scaler = None
+
+        # ------------------------------------------------------------------
+        # 3. Scaled numeric block
+        # ------------------------------------------------------------------
         else:
-            num_cols = len(numeric_feats)
-            NUM_test = np.zeros((df_test.shape[0], num_cols))
+            if normalization == "RobustScaler":
+                scaler = RobustScaler()
+            elif normalization == "MinMax":
+                scaler = MinMaxScaler()
+            elif normalization == "MinMaxOne":
+                scaler = MinMaxScaler(feature_range=(-1, 1))
+            elif normalization == "MaxAbs":
+                scaler = MaxAbsScaler()
+            else:
+                scaler = StandardScaler()
+
+            train_np = df_train_imputed.to_numpy(dtype=NUMPY_DTYPE, copy=True)
+            NUM_train = scaler.fit_transform(train_np).astype(NUMPY_DTYPE, copy=False)
+
+            if df_test.shape[0] > 0:
+                test_np = df_test_imputed.to_numpy(dtype=NUMPY_DTYPE, copy=True)
+                NUM_test = scaler.transform(test_np).astype(NUMPY_DTYPE, copy=False)
+            else:
+                NUM_test = np.zeros((0, len(numeric_feats)), dtype=NUMPY_DTYPE)
+
     else:
-        # Si no hay variables numéricas
-        NUM_train = np.zeros((df_train.shape[0], 0))
-        NUM_test = np.zeros((df_test.shape[0], 0))
+        NUM_train = np.zeros((df_train.shape[0], 0), dtype=NUMPY_DTYPE)
+        NUM_test = np.zeros((df_test.shape[0], 0), dtype=NUMPY_DTYPE)
         NUM_labels = []
-        imputation_values = {}
-    
-    # Persistencia
-    with open("config/inference_config_" + subversion + ".yaml", "r") as file:
+
+    # ----------------------------------------------------------------------
+    # 4. Persistence
+    # ----------------------------------------------------------------------
+    with open(f"config/inference_config_{subversion}.yaml", "r") as file:
         yaml_dict = yaml.safe_load(file)
-    
-    if len(numeric_feats) > 0:
-        joblib.dump(
-            scaler,
-            os.path.join(
-                yaml_dict["deps"]["model"]["model_path"],
-                "scaler_model_" + subversion + ".joblib",
-            ),
+
+    if scaler is not None:
+        save_path = os.path.join(
+            yaml_dict["deps"]["model"]["model_path"],
+            f"scaler_model_{subversion}.joblib"
         )
-    
+        joblib.dump(scaler, save_path)
+
     yaml_dict["params"]["numeric_feats"] = NUM_labels
     yaml_dict["params"]["numeric_imputation_values"] = imputation_values
-    yaml_dict["params"]["numeric_imputation_enabled"] = impute_median  # Indicar si la imputación está habilitada
-    
-    with open("config/inference_config_" + subversion + ".yaml", "w") as file:
+    yaml_dict["params"]["numeric_imputation_enabled"] = impute_median
+
+    with open(f"config/inference_config_{subversion}.yaml", "w") as file:
         yaml.dump(yaml_dict, file, default_flow_style=False)
-    
+
     return NUM_train, NUM_test, NUM_labels
 
 def coding_OHE2(
@@ -645,172 +689,156 @@ def coding_columns2(
     subversion,
 ):
     """
-    Encoding of data with text embeddings common for all text columns
+    Encodes raw data into a numerical feature matrix using multiple encoding strategies.
 
-    Parameters
-    ----------
-    df_train : dataframe
-        Dataframe with train data
-    df_test : dataframe
-        Dataframe with test data
-    binary_feats : list of str
-        List with binary features in df_train and df_test
-    binary_type : str
-        Type of binary encoding ("OneZero", "PlusMinusOne")
-    numeric_feats : list of str
-        List with numeric features in df_train and df_test
-    normalization : str
-        Type of normalization used for numeric features ("Standard", "MinMax", "MinMaxOne", "MaxAbs")
-    purely_categorical_feats : list of ste
-        List with purely categorical features in df_train and df_test
-    multiple_categorical_feats : list of str
-        List with multi-categorical features in df_train and df_test
-    nlp_feats : list of str
-        List with text features in df_train and df_test (encoded using NLP methods)
-    text_enc : str
-        Type of NLP embedding
-    model_path : str
-        Path to the model
-     : TYPE
-        DESCRIPTION.
+    This function processes numerical, binary, categorical (OHE), multi-categorical (MHE),
+    and text features (NLP). It supports three normalization modes via the 'normalization' parameter:
+    1. Local: Only scales 'numeric_feats' (Standard, MinMax, etc.).
+    2. Global: Scales the entire concatenated vector (prefix "Global_").
+    3. None: Returns raw values.
 
-    Returns
-    -------
-    x_train: numpy array
-        Array with coded train data
-    y_train:  numpy array
-        Array with binary train labels
-    x_test: numpy array
-        Array with coded test data
-    y_test: numpy array
-        Array with binary test data
-    coding_labels: list of str
-        List with the names of the coding labels for every feature (except the NLP features)
+    Args:
+        df_train (pd.DataFrame): Training data.
+        df_test (pd.DataFrame): Test/Validation data.
+        binary_feats (list): List of binary feature names.
+        bincat_dict (dict): Dictionary for binary category mapping.
+        binary_type (str): Type of binary encoding ("OneZero", "PlusMinusOne").
+        numeric_feats (list): List of continuous numerical feature names.
+        normalization (str): Normalization type. If starts with "Global_", applies to all features.
+        purely_categorical_feats (list): Features for One-Hot Encoding.
+        multiple_categorical_feats (list): Features for Multi-Hot Encoding.
+        nlp_feats (list): Nested list of text features to be encoded jointly.
+        text_enc (list): List of encoding methods for each text group (e.g., 'fasttext', 'tfidf').
+        model_path (str): Base path to save/load scalers and models.
+        subversion (str): Unique identifier for the experiment version.
 
+    Returns:
+        tuple: (x_train, y_train, x_test, y_test, coding_labels)
+            - x_train/x_test (np.ndarray): Final encoded feature matrices.
+            - y_train/y_test (np.ndarray): Integer labels (0/1).
+            - coding_labels (list): Names for all generated features.
     """
 
-    # Numeric features
-    logger.info("  * Encoding numeric features: {}".format(numeric_feats))
+    # --- Normalization Control Logic ---
+    # Decouple whether we scale only numeric block or the whole resulting vector
+    is_global = False
+    actual_norm = normalization
+    
+    if isinstance(normalization, str) and normalization.startswith("Global_"):
+        is_global = True
+        actual_norm = normalization.replace("Global_", "")
+        logger.info(f"  [!] Global Normalization requested: {actual_norm}")
+    
+    # If global is active, we pass None to coding_NUM2 to avoid double scaling
+    num_norm_param = None if (is_global or normalization in [None, "None"]) else actual_norm
+
+    # 1. Encode Numeric Features
+    logger.info(f"  * Encoding numeric features: {numeric_feats}")
     NUM_train, NUM_test, NUM_labels = coding_NUM2(
-        df_train, df_test, numeric_feats, normalization, subversion
+        df_train, df_test, numeric_feats, num_norm_param, subversion
     )
 
-    with open("config/inference_config_" + subversion + ".yaml", "r") as file:
+    # Update inference configuration YAML
+    with open(f"config/inference_config_{subversion}.yaml", "r") as file:
         yaml_dict = yaml.safe_load(file)
-
     yaml_dict["params"]["nlp_feats"] = nlp_feats
     yaml_dict["params"]["text_enc"] = text_enc
-
-    with open("config/inference_config_" + subversion + ".yaml", "w") as file:
+    with open(f"config/inference_config_{subversion}.yaml", "w") as file:
         yaml.dump(yaml_dict, file, default_flow_style=False)
 
-    # Binary features
-    logger.info("  * Encoding binary features: {}".format(binary_feats))
+    # 2. Encode Binary and Categorical Features (OHE/MHE)
+    logger.info(f"  * Encoding binary features: {binary_feats}")
     BIN_train, BIN_test, BIN_labels = coding_BIN2(
         df_train, df_test, binary_feats, bincat_dict, binary_type, subversion
     )
 
-    # One-Hot-Encoding (OHE) of all the data sets
-    logger.info(
-        "  * Encoding categorical features: {}".format(
-            purely_categorical_feats
-        )
-    )
+    logger.info(f"  * Encoding categorical features (OHE): {purely_categorical_feats}")
     OHE_train, OHE_test, OHE_labels = coding_OHE2(
         df_train, df_test, purely_categorical_feats, subversion
     )
 
-    # Multiple-Hot-Encoding (MHE)
-    logger.info(
-        "  * Encoding multi-categorical features: {}".format(
-            multiple_categorical_feats
-        )
-    )
+    logger.info(f"  * Encoding multi-categorical features (MHE): {multiple_categorical_feats}")
     MHE_train, MHE_test, MHE_labels = coding_MHE(
         df_train, df_test, multiple_categorical_feats
     )
 
-    # Encode NLP features
-    logger.info("  * Encoding text features (NLP): {}".format(nlp_feats))
-    NLP_train = np.zeros((df_train.shape[0], 0))
-    NLP_test = np.zeros((df_test.shape[0], 0))
-    
-    # 🌟 CORRECCIÓN 1: Inicializar la lista de etiquetas NLP
-    NLP_labels = [] 
-    
+    # 3. Encode NLP Features (Text Embeddings)
+    logger.info(f"  * Encoding text features (NLP): {nlp_feats}")
+    NLP_train_total = np.zeros((df_train.shape[0], 0), dtype=NUMPY_DTYPE)
+    NLP_test_total = np.zeros((df_test.shape[0], 0), dtype=NUMPY_DTYPE)
+    NLP_labels = []
+
     for idx, feat_list in enumerate(nlp_feats):
-        logger.info(
-            "      + Encoding jointly {} columns: {}".format(
-                len(feat_list), feat_list
-            )
-        )
-        # Use the last specified encoding for additional features
+        # Select specific encoder or fallback to the last one in the list
         text_enc_type = text_enc[idx] if idx < len(text_enc) else text_enc[-1]
+        
+        # Merge text columns in the group
+        joint_text_train = df_train[feat_list].fillna("").astype(str).agg(" ".join, axis=1)
+        joint_text_test = df_test[feat_list].fillna("").astype(str).agg(" ".join, axis=1)
 
-        joint_text_train = (
-            df_train[feat_list].fillna("").astype(str).agg(" ".join, axis=1)
-        )
-        joint_text_test = (
-            df_test[feat_list].fillna("").astype(str).agg(" ".join, axis=1)
-        )
-
-        NLP_train_feat_cur, NLP_test_feat_cur = coding_NLP2(
-            joint_text_train,
-            joint_text_test,
-            text_enc_type,
-            model_path,
-            subversion,
+        # Call individual NLP encoder
+        cur_nlp_tr, cur_nlp_te = coding_NLP2(
+            joint_text_train, joint_text_test, text_enc_type, model_path, subversion
         )
         
-        # 🌟 CORRECCIÓN 2: Generar nombres de las columnas NLP
-        embed_dim = NLP_train_feat_cur.shape[1]
+        # Generate feature names for the embedding dimensions
+        embed_dim = cur_nlp_tr.shape[1]
         group_base_name = "_".join(feat_list)
+        NLP_labels.extend([f"{group_base_name}_{text_enc_type}_{i}" for i in range(embed_dim)])
         
-        current_nlp_labels = [
-            f"{group_base_name}_{text_enc_type}_{i}" for i in range(embed_dim)
-        ]
-        NLP_labels.extend(current_nlp_labels)
-        # ----------------------------------------------------
-        
-        NLP_train = np.hstack([NLP_train, NLP_train_feat_cur])
-        NLP_test = np.hstack([NLP_test, NLP_test_feat_cur])
+        # Stack horizontal results ensuring dtype
+        NLP_train_total = np.hstack([NLP_train_total, cur_nlp_tr.astype(NUMPY_DTYPE)])
+        NLP_test_total = np.hstack([NLP_test_total, cur_nlp_te.astype(NUMPY_DTYPE)])
 
-    # Labels of encoded characteristics
-    # 🌟 CORRECCIÓN 3: Incluir las etiquetas NLP en la lista final
+    # 4. Final Feature Assembly
     coding_labels = NUM_labels + BIN_labels + OHE_labels + MHE_labels + NLP_labels
-
-    # Train and test patterns and labels
-    x_train = np.hstack(
-        [NUM_train, BIN_train, OHE_train, MHE_train, NLP_train]
-    )
-    # Getting labels
-    cols_label = df_train.columns[df_train.columns.str.startswith('Label')].to_list()
-    if len(cols_label)>0:
-        # 🌟 CORRECCIÓN 1: Usar .loc o .copy() para evitar SettingWithCopyWarning (si aplica) 
-        # y forzar la conversión explícita sin downcasting silencioso.
-        # En este caso, simplemente hacemos el reemplazo en una copia o un objeto temporal.
-        
-        y_train_temp = df_train[cols_label].replace({True: 1, False: 0})
-        y_train = y_train_temp.astype(int).to_numpy() # La conversión a 'int' se hace sobre el temporal.
-        
-    else:
-        y_train=0
-
+    
+    # Concatenate using the specific global dtype
+    x_train = np.hstack([NUM_train, BIN_train, OHE_train, MHE_train, NLP_train_total]).astype(NUMPY_DTYPE)
+    
     if df_test.shape[0] > 0:
-        x_test = np.hstack([NUM_test, BIN_test, OHE_test, MHE_test, NLP_test])
-        # Getting labels
-        cols_label = df_test.columns[df_test.columns.str.startswith('Label')].to_list()
-        if len(cols_label)>0:
-            # 🌟 CORRECCIÓN 2: Aplicar la misma lógica para y_test
-            y_test_temp = df_test[cols_label].replace({True: 1, False: 0})
-            y_test = y_test_temp.astype(int).to_numpy() # Aseguramos la conversión a int
-        else:
-            y_test=0
-            
+        x_test = np.hstack([NUM_test, BIN_test, OHE_test, MHE_test, NLP_test_total]).astype(NUMPY_DTYPE)
     else:
         x_test = 0
-        y_test = 0
+
+    # 5. Global Normalization (if requested)
+    if is_global and actual_norm not in [None, "None"]:
+        logger.info(f"  * Applying GLOBAL {actual_norm} to the full feature vector...")
         
+        scalers = {
+            "Standard": StandardScaler(),
+            "MinMax": MinMaxScaler(),
+            "MinMaxOne": MinMaxScaler(feature_range=(-1, 1)),
+            "MaxAbs": MaxAbsScaler(),
+            "RobustScaler": RobustScaler()
+        }
+        
+        # Fallback to StandardScaler if name is unrecognized
+        global_scaler = scalers.get(actual_norm, StandardScaler())
+        
+        x_train = global_scaler.fit_transform(x_train).astype(NUMPY_DTYPE)
+        if isinstance(x_test, np.ndarray):
+            x_test = global_scaler.transform(x_test).astype(NUMPY_DTYPE)
+            
+        # Persistence: save the global scaler for future inference
+        scaler_filename = f"global_scaler_{subversion}.joblib"
+        save_path = os.path.join(yaml_dict["deps"]["model"]["model_path"], scaler_filename)
+        joblib.dump(global_scaler, save_path)
+        logger.info(f"  * Global scaler saved: {scaler_filename}")
+
+    # 6. Label Extraction and Conversion
+    def _extract_labels(df):
+        label_cols = df.columns[df.columns.str.startswith('Label')].to_list()
+        if not label_cols:
+            return 0
+        
+        # Method: Direct conversion to integer without using .replace()
+        # This is faster and avoids the "FutureWarning: Downcasting behavior"
+        return df[label_cols].astype(int).to_numpy()
+
+    y_train = _extract_labels(df_train)
+    y_test = _extract_labels(df_test) if df_test.shape[0] > 0 else 0
+
     return x_train, y_train, x_test, y_test, coding_labels
     
 

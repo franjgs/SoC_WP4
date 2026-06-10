@@ -146,21 +146,40 @@ def calculate_contextual_alarm_statistics(
         # -----------------------------------------------------------
         # 0) Configuración y Series Base
         # -----------------------------------------------------------
-       
+        
+        # log_transform_counts controla únicamente las features basadas en conteos.
         log_transform_counts = stats_cfg.get("log_transform_counts", False)
-       
+        
+        # log_transform_interarrivals controla únicamente las features basadas en
+        # tiempos entre llegadas. Por compatibilidad con versiones antiguas, si no
+        # se define en YAML, hereda el valor de log_transform_counts.
+        log_transform_interarrivals = stats_cfg.get(
+            "log_transform_interarrivals",
+            log_transform_counts,
+        )
+        
+        # Valor de relleno por defecto para interarrivals. Se ajusta más adelante
+        # si se calculan features interarrival y existe max_interarrival_s.
+        interarrival_fill_value = main_window.total_seconds()
+        
         # Conteos base (usamos closed_count para evitar leakage)
-        base_count_raw = g["id_alerta"].notnull().rolling(window=main_window, closed=closed_count).count().fillna(0)
+        base_count_raw = (
+            g["id_alerta"]
+            .notnull()
+            .rolling(window=main_window, closed=closed_count)
+            .count()
+            .fillna(0)
+        )
         
         # Determinar la serie base: aplicar log(x+1) si está configurado.
         if log_transform_counts:
             base_count = np.log1p(base_count_raw)
         else:
             base_count = base_count_raw
-           
+        
         stats = pd.DataFrame(index=g.index)
         prefix = f"ctx_{entity_name}"
-       
+        
         # Almacenar la feature principal de conteo (transformada o raw)
         if "count" in stats_cfg.get("count", []):
             if log_transform_counts:
@@ -172,15 +191,43 @@ def calculate_contextual_alarm_statistics(
         # 1) Estadísticas de Conteo (Rolling Stats: mean, std, min, max, etc.)
         # -----------------------------------------------------------
         # rolling_stats_to_compute usa EXCLUSIVAMENTE la clave 'count'.
-        rolling_stats_to_compute: Set[str] = set(stats_cfg.get("count", []))
-       
-        if "count" in rolling_stats_to_compute:
-            rolling_stats_to_compute.remove("count")
-       
+        #
+        # IMPORTANTE: se usa list comprehension y no set(...) para respetar el
+        # orden definido en el YAML. Ese orden determina el orden de creación
+        # de columnas.
+        #
+        # Ejemplo:
+        #   count: ["count", "mean", "std", "median", "max", "min"]
+        #
+        # genera primero:
+        #   ctx_<entidad>_alarm_count
+        #
+        # y después:
+        #   ctx_<entidad>_count_mean
+        #   ctx_<entidad>_count_std
+        #   ctx_<entidad>_count_median
+        #   ctx_<entidad>_count_max
+        #   ctx_<entidad>_count_min
+        #
+        # rolling_stats_to_compute: Set[str] = set(stats_cfg.get("count", []))
+        rolling_stats_to_compute = [
+            stat
+            for stat in stats_cfg.get("count", [])
+            if stat != "count"
+        ]
+        
         for stat in rolling_stats_to_compute:
-            out = _rolling_on_index_count(base_count, main_window, stat, closed=closed_count)
+            out = _rolling_on_index_count(
+                base_count,
+                main_window,
+                stat,
+                closed=closed_count,
+            )
+        
             col = f"{prefix}_count_{stat}"
-           
+        
+            # Si los conteos no se han transformado, min y max siguen siendo
+            # conteos enteros. Si se aplica log1p, deben conservarse como float.
             if not log_transform_counts and stat in ("min", "max"):
                 stats[col] = out.astype(int)
             else:
@@ -190,40 +237,106 @@ def calculate_contextual_alarm_statistics(
         # 2) Tiempo de Inter-Llegada (Variables Temporales Puras)
         # -----------------------------------------------------------
         # Obtener las estadísticas deseadas del bloque de la ENTIDAD (stats_cfg).
-        interarrival_stats_to_compute: Set[str] = set(stats_cfg.get("interarrival", []))
-       
+        # IMPORTANTE: se usa list(...) y no set(...) para respetar el orden definido
+        # en el YAML. Ese orden determina el orden de creación de columnas.
+        #
+        # Ejemplo:
+        #   interarrival: ["mean", "median", "min", "std", "max", "count"]
+        #
+        # genera:
+        #   ctx_<entidad>_interarrival_mean
+        #   ctx_<entidad>_interarrival_median
+        #   ctx_<entidad>_interarrival_min
+        #   ctx_<entidad>_interarrival_std
+        #   ctx_<entidad>_interarrival_max
+        #   ctx_<entidad>_interarrival_count
+        #
+        # interarrival_stats_to_compute: Set[str] = set(stats_cfg.get("interarrival", []))
+        interarrival_stats_to_compute = list(stats_cfg.get("interarrival", []))
+        
         if interarrival_stats_to_compute:
             # 2a) Cálculo de la serie de diferencias (segundos entre eventos)
+            # diffs[t] representa el tiempo transcurrido desde la alarma anterior
+            # dentro de la misma entidad. La primera alarma de cada entidad queda
+            # como NaN porque no tiene evento previo.
             ts = g.index.to_series()
             diffs = ts.diff().dt.total_seconds()
             diffs.name = "interarrival_s"
-           
-            DEFAULT_MAX_SECONDS = 6 * 60 * 60
-            MAX_INTERARRIVAL_SECONDS = extra_cfg.get("max_interarrival_s", DEFAULT_MAX_SECONDS)
-            diffs = diffs.clip(upper=MAX_INTERARRIVAL_SECONDS)
-           
-            # 2b) Transformación logarítmica
-            if log_transform_counts:
+        
+            # Límite superior opcional para evitar que periodos largos de inactividad
+            # dominen las estadísticas, por ejemplo noches, fines de semana o huecos
+            # prolongados sin alarmas.
+            #
+            # Si max_interarrival_s no aparece en el YAML, se usa por defecto el tamaño
+            # de la ventana principal. Si aparece como null, no se aplica clipping.
+            default_max_seconds = main_window.total_seconds()
+            max_interarrival_seconds = extra_cfg.get(
+                "max_interarrival_s",
+                default_max_seconds,
+            )
+        
+            if max_interarrival_seconds is not None:
+                diffs = diffs.clip(upper=max_interarrival_seconds)
+        
+            # 2b) Transformación logarítmica y valor de relleno
+            # log_transform_interarrivals controla exclusivamente la transformación
+            # de los tiempos entre llegadas. No debe confundirse con
+            # log_transform_counts, que controla los conteos.
+            #
+            # Para filas sin histórico suficiente, se usa un valor alto y consistente:
+            # - si hay clipping, no debe superar max_interarrival_s;
+            # - si no hay clipping, se usa la ventana principal.
+            fill_seconds = main_window.total_seconds()
+        
+            if max_interarrival_seconds is not None:
+                fill_seconds = min(fill_seconds, max_interarrival_seconds)
+        
+            if log_transform_interarrivals:
                 diffs_base = np.log1p(diffs)
-                fill_value = np.log1p(main_window.total_seconds())
+                fill_value = np.log1p(fill_seconds)
             else:
                 diffs_base = diffs
-                fill_value = main_window.total_seconds()
-           
+                fill_value = fill_seconds
+        
+            # Guardar el valor de relleno efectivo para posibles rellenos finales.
+            interarrival_fill_value = fill_value
+        
             # 2c) Cálculo de estadísticas rodantes
+            # closed_inter se lee de contextual.rolling_closed.interarrival_stats.
+            #
+            # Nota:
+            # - "left" evita incluir el valor asociado al timestamp actual.
+            # - "right" incluye el extremo derecho de la ventana.
+            # - "both" incluye ambos extremos.
+            #
+            # Para timestamps repetidos dentro de la misma entidad, se agrupa por índice
+            # temporal y se toma last(), de forma coherente con la garantía de que alarmas
+            # con el mismo timestamp y entidad reciben los mismos valores contextuales.
             for stat in interarrival_stats_to_compute:
-                out = diffs_base.rolling(window=main_window, closed=closed_inter).agg(stat)
+                out = diffs_base.rolling(
+                    window=main_window,
+                    closed=closed_inter,
+                ).agg(stat)
+        
                 col_name = f"{prefix}_interarrival_{stat}"
-               
+        
                 temp_series = pd.Series(np.nan, index=g.index)
                 out_unique = out.groupby(out.index).last()
                 temp_series.update(out_unique)
-                   
+        
                 if stat == "std":
+                    # Si no hay suficientes interarrivals en la ventana, la dispersión
+                    # se considera nula.
+                    stats[col_name] = temp_series.fillna(0.0)
+                elif stat == "count":
+                    # El count representa cuántos interarrivals válidos hay en la ventana.
+                    # Si no hay histórico, el conteo debe ser 0, no fill_value.
                     stats[col_name] = temp_series.fillna(0.0)
                 else:
+                    # Para mean, median, min y max, la ausencia de histórico se codifica
+                    # como un tiempo alto entre llegadas.
                     stats[col_name] = temp_series.fillna(fill_value)
-       
+               
         # -----------------------------------------------------------
         # 3) Ventanas Multiescala
         # -----------------------------------------------------------
@@ -253,7 +366,8 @@ def calculate_contextual_alarm_statistics(
            
             # --- 4.1) Setup de Estadísticas ---
             # Estadísticas para aplicar al CONTEO rodante de la severidad
-            rolling_count_stats: Set[str] = set(stats_cfg.get("count", []))
+            # rolling_count_stats: Set[str] = set(stats_cfg.get("count", []))
+            rolling_count_stats = [s for s in stats_cfg.get("count", []) if s != "count"]
             if "count" in rolling_count_stats:
                 rolling_count_stats.remove("count") # El 'count' base ya se guarda
             

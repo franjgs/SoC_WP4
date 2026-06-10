@@ -37,6 +37,55 @@ def setup_logging(level: int = logging.INFO) -> None:
         logging.getLogger(noisy_logger).setLevel(logging.WARNING)
 
     logger.info("Configuración de logging completada (formato con timestamp activado)")
+    
+def summarize_params_for_logging(params):
+    """
+    Build a compact, human-readable view of constructor parameters.
+
+    This function is used only for logging. It does not modify the parameters
+    used to instantiate or train the model.
+
+    For LSEnsemble, the full base_learner_configs block can be very large and
+    may contain inactive learner configurations. This function keeps only the
+    active base learner configuration and, for CalibratedBooster, only the
+    selected internal model configuration.
+    """
+    params = dict(params)
+
+    if "base_learner_configs" not in params:
+        return params
+
+    base_learner = params.get("base_learner")
+    base_configs = params.get("base_learner_configs", {})
+
+    compact = {
+        key: value
+        for key, value in params.items()
+        if key != "base_learner_configs"
+    }
+
+    if base_learner not in base_configs:
+        compact["active_base_learner_config"] = "<missing>"
+        return compact
+
+    selected_config = dict(base_configs[base_learner])
+
+    if base_learner == "CalibratedBooster":
+        model_type = selected_config.get("model_type")
+        model_configs = selected_config.get("model_configs", {})
+        model_params = dict(model_configs.get(model_type, {}))
+
+        compact["active_base_learner_config"] = {
+            "model_type": model_type,
+            "task": selected_config.get("task"),
+            "output_act": selected_config.get("output_act"),
+            "model_params": model_params,
+        }
+
+    else:
+        compact["active_base_learner_config"] = selected_config
+
+    return compact
 
 def flatten_mixed_list(mixed_list: List) -> List[str]:
     """

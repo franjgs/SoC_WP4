@@ -22,23 +22,23 @@ preprocessing:
   drop_titulo: ["lucia", "cert-eu"]
   projects_drop: ["insta", "onodajunjiro", "savonlinna", "savonlinna_pre"]
   uniform:
-    enabled: true # false
+    enabled: true # false # 
     mode: "dynamic"
     weight_positive: 1
     
   feature_selection:
-    alarm_features: true   # ← características estáticas del evento (título, severidad, AlertLevel, etc.)
-    context_features: false # ← solo las estadísticas contextuales (ctx_*)
+    alarm_features: false   # ← características estáticas del evento (título, severidad, AlertLevel, etc.)
+    context_features: true # ← solo las estadísticas contextuales (ctx_*)
   
   contextual:
       # Activa o desactiva completamente el cálculo de features contextuales.
-      enabled: false
+      enabled: true
       # Ventana de tiempo principal para todas las estadísticas rodantes (rolling stats).
       # Ejemplos: "60min", "1h", "30min", etc.
       window: "6h" # "30min" # "1h" # "30min" 
       rolling_closed:
         count_stats: "left"             # "left": para conteos y estadísticas de carga (evita leakage)
-        interarrival_stats: "both"     # "right": para interarrival (necesita timestamp actual)
+        interarrival_stats: "both" # "right" #      # "right": para interarrival (necesita timestamp actual)
       
       # -------------------------------------------------------------------------
       # ENTITY-SPECIFIC STATS (Configuración leída por 'stats_cfg' en el código)
@@ -51,31 +51,31 @@ preprocessing:
         enabled: true
 
         # Conteos: alarm_count, count_mean, count_median, count_max, count_min, count_std
-        count: [] # ["count", "mean", "std", "median", "max", "min"]
+        count: ["count"] # ["count", "mean", "std", "median", "max", "min"]
 
         # Interarrivals: interarrival_mean, interarrival_min, interarrival_median, interarrival_std, interarrival_max
-        interarrival: ["mean", "std", "median", "min", "max"]
+        interarrival: ["mean", "max", "min", "std", "median"] # ["mean", "std", "median", "min", "max"]
 
         include_severity: false
-        log_transform_counts: true
+        log_transform_counts: true # false # 
 
       proyecto_stats:
-        enabled: true
+        enabled: false # true
 
         # Conteos: alarm_count, count_mean, count_median, count_max, count_min
         count: [] # ["count", "mean", "std", "median", "max", "min"]
 
         # Interarrivals: interarrival_min, interarrival_mean, interarrival_median, interarrival_std, interarrival_max
-        interarrival: ["mean", "std", "median", "min", "max"]
+        interarrival: ["mean", "max", "min", "std", "median"] # ["mean", "std", "median", "min", "max"]
 
         include_severity: false
         log_transform_counts: true
 
       soc_stats:
-        enabled: true
+        enabled: false # true
 
         # Solo alarm_count (la única con señal débil pero consistente)
-        count: ["count", "mean", "std", "median", "max", "min"] # ["count"]
+        count: ["count", "mean", "max", "min", "std", "median"] # ["count", "mean", "std", "median", "max", "min"] # ["count"]
 
         # Interarrivals: interarrival_mean, interarrival_min
         interarrival: [] # ["mean", "min"]
@@ -90,7 +90,7 @@ preprocessing:
       # -------------------------------------------------------------------------
       extra_features:
         # Parámetro opcional: Límite superior (clipping) para el tiempo de inter-llegada en segundos.
-        max_interarrival_s: 3600 # (1 horas)
+        max_interarrival_s: null # 3600 # (1 horas)
         
         multiscale_windows:
           # Si calcular conteos en ventanas corta y larga (y su ratio).
@@ -118,7 +118,13 @@ preprocessing:
 
 encoding:
   binary_type: "PlusMinusOne"
-  normalization: "Standard" #  "MinMaxOne" #  
+  # --- OPCIONES DE NORMALIZACIÓN ---
+  # "Standard"       -> COMPATIBILIDAD: Solo escala variables numéricas (AlertLevel/Contexto). NLP y OHE se mantienen crudos.
+  # "Global_Standard" -> RECOMENDADO A+C: Escala TODO el vector final (1046 variables) a media 0 y varianza 1.
+  # "Global_MaxAbs"   -> RECOMENDADO A+C: Escala TODO el vector al rango [-1, 1] sin romper la estructura de ceros (ideal para OHE + NLP).
+  # "Global_MinMax"   -> Escala TODO el vector al rango [0, 1]. # MinMaxOne
+  # "None"            -> SIN ESCALADO: Mantiene los valores originales (crudos) de todas las variables.
+  normalization:  "Standard" # "Global_Standard" # "None" #  "Global_MinMaxOne" # 
   nlp_encoders: ["CNNmulti512", "SWIVEL20"]
   bincat_dict: {"schedule_L1": "24x7"}
 
@@ -132,12 +138,15 @@ features:
     - ["alert_name"]
 
 training:
-  n_simus: 3
-  model_selection: "conf"       # "conf" o "ind"
+  n_simus: 3                     # Number of repeated fits per hyperparameter configuration
+  model_selection: "conf"        # "conf" = choose by mean benefit across simulations; "ind" = choose by best single run
+  parallelize_configs: false     # If true, evaluate different configurations in parallel
+  parallel_jobs: 32               # Number of workers used when parallelize_configs=true
+
   cost:
-    escalada: {neg: 1, pos: 1} # escalada: {neg: 1, pos: 3} # 
-    reportado: {neg: 1, pos: 1} # reportado: {neg: 2, pos: 1} # 
-    
+    escalada: {neg: 1, pos: 1}   # External class-cost ratio for label "escalada"; used in benefit computation and, if enabled, in sample_weight/internal weighting
+    reportado: {neg: 1, pos: 1}  # External class-cost ratio for label "reportado"; same interpretation as above
+
   # -------------------------------------------------------------------------
   # Modo de entrenamiento
   # -------------------------------------------------------------------------
@@ -152,9 +161,16 @@ training:
     # Modelos del Ensemble (Referencia a 'training: models' por nombre)
     # ---------------------------------------------------------------------
     alarm_model_name: "LGBMClassifier" # "RandomForestClassifier" # "XGBClassifier" #  "MLPBayesBinW"  # "LGBMClassifier" #  # Modelo para Alarm Features
-    context_model_name: "SGDClassifier_LR" # "XGBClassifier" #  "LogisticRegression_L2" #   "LGBMClassifier" # "LGBMClassifier" # Modelo para Context Features
+    context_model_name: "LogisticRegression_L2" # "SGDClassifier_LR" # "XGBClassifier" #   "LGBMClassifier" # "LGBMClassifier" # Modelo para Context Features
     
-    fusion_layer: "linear"
+    # Fusion layer:
+    # - fixed: deterministic score fusion rules
+    # - logreg: logistic meta-model
+    # - mlp: MLP meta-model
+    # - em_gate: EM-based gating model
+    fusion_layer: "fixed"
+    # Only used when fusion_layer == "fixed"
+    fixed_fusion_modes: ["min"] # ["linear", "min", "product", "geometric", "alarm_only_gate"]
     # ---------------------------------------------------------------------
     # Peso del modelo alarm_features (α ∈ [0.0, 1.0])
     # ---------------------------------------------------------------------
@@ -180,285 +196,420 @@ training:
     # ---------------------------------------------------------------------
     selection_criteria: "max_beneficio"   # "max_beneficio" o "min_fn" (prioriza FN=0)
     
+    # ---------------------------------------------------------------------
+    # Meta-model parameters
+    # Only used when fusion_layer == "logreg" or "mlp"
+    # ---------------------------------------------------------------------
+    logreg_C: 10.0
+    
   models:
-    # ------------------------------------------------------------------
-    # 1. Random Forest
-    # ------------------------------------------------------------------
-    - name: "RandomForestClassifier"
-      enabled: false
-      class: "sklearn.ensemble.RandomForestClassifier"
-      params:
-        n_jobs: 1
-        class_weight: "balanced" # null # 
-        random_state: 42
-      grid:
-        n_estimators: [200, 400]
-        max_depth: [null, 30]
-        min_samples_split: [2, 5]
-
-    # ------------------------------------------------------------------
-    # 2. LightGBM
-    # ------------------------------------------------------------------
-    - name: "LGBMClassifier"
-      enabled: false
-      class: "lightgbm.LGBMClassifier"
-      params:
-        boosting_type: "gbdt"
-        max_depth: -1
-        force_col_wise: true
-        verbosity: -1
-        random_state: 42
-        n_jobs: 1    
-        is_unbalance: true # false # 
-        scale_pos_weight:  null # "auto_cost"  #
-      grid:
-        # Para context only
-        # {'n_estimators': 100, 'learning_rate': 0.1, 'num_leaves': 50, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 30}
-        # Beneficio = 0.85974
-        # {'n_estimators': 250, 'learning_rate': 0.1, 'num_leaves': 50, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 50}
-        # {'n_estimators': 150, 'learning_rate': 0.1, 'num_leaves': 50, 'min_child_samples': 50, 'max_depth': -1}
-        # Beneficio = 0.87415 ±0.00000
-        # {'n_estimators': 100, 'learning_rate': 0.1, 'num_leaves': 63, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 30}
-        # {'n_estimators': 150, 'learning_rate': 0.1, 'num_leaves': 63, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 30}
-        # Beneficio = 0.87751 ±0.00000
- 
-        n_estimators: [100, 150]          # 100 y 150 son los que dan los mejores resultados
-        learning_rate: [0.1]              # Fijo: 0.1 es claramente superior
-        num_leaves: [50, 63]              # 50 y 63 son los valores ganadores
-        subsample: [0.8, 1.0]             # Subsampling: 0.8, 0.9, 1.0
-        colsample_bytree: [1.0]           # Fijo: 1.0 es mejor
-        min_child_samples: [20, 30]       # 20 para máximo sin contexto, 
-                                          # 50 es más regularizado y aparece en tops
-                                          # 20 y 30, mejor combinacion
-
-    # ------------------------------------------------------------------
-    # 3. Logistic Regression (solver estándar)
-    # ------------------------------------------------------------------
-    - name: "LogisticRegression"
-      enabled: false
-      class: "sklearn.linear_model.LogisticRegression"
-      params:
-        random_state: 42
-        class_weight: "balanced"      # reequilibrio automático
-        max_iter: 1000
-        n_jobs: 1                     # ← Evita el warning con liblinear
-      grid:
-        C: [0.01, 0.1, 1.0, 10.0]
-        # Combinaciones válidas según solver
-        penalty: ["l1"]
-        # solver: ["saga"]  # Soporta L1 y es eficiente para datasets grandes
-        
-        # penalty: ["l1", "l2"]
-        # solver: ["liblinear", "saga"]   # ← saga soporta l1 y l2
-        solver: ["liblinear"] # → solo l1/l2
-        # solver: ["saga"]    # → l1/l2/elasticnet
-        # solver: ["sag"]     # → solo l2
-        
-    # ------------------------------------------------------------------
-    # 4. Logistic Regression con SGD (útil para datasets muy grandes)
-    # ------------------------------------------------------------------
-    - name: "SGDClassifier_LR"
-      enabled: false
-      class: "sklearn.linear_model.SGDClassifier"
-      params:
-        random_state: 42
-        n_jobs: -1
-        loss: "log_loss"
-        learning_rate: "optimal"
-        early_stopping: false
-        class_weight: "balanced"
-      grid:
-        penalty: ["l1", "l2", "elasticnet"]
-        alpha: [0.0001, 0.001]
-        l1_ratio: [0.15, 0.5]         # solo se usa cuando penalty='elasticnet'
-
-    # ------------------------------------------------------------------
-    # 5. XGBoost 
-    # ------------------------------------------------------------------
-    - name: "XGBClassifier"
-      enabled: false
-      class: "xgboost.XGBClassifier"
-      params:
-        eval_metric: "logloss"
-        random_state: 42
-        n_jobs: 1
-        tree_method: "hist"
-      grid:
-        scale_pos_weight: ["auto"]             # Workaround for balanced classification
-        n_estimators: [100] # , 250, 400]
-        learning_rate: [0.05] # , 0.1]
-        max_depth: [6]
-        subsample: [0.8] # , 1.0]
-        colsample_bytree: [1.0] # [0.8, 1.0]
-        min_child_weight: [1] # , 10]
-        gamma: [0.1] # [0, 0.1]
-        
-    # ------------------------------------------------------------------
-    # 6. MLPClassifier (Red Neuronal Profunda - Deep Neural Network)
-    # ------------------------------------------------------------------
-    - name: "MLPClassifier"
-      enabled: false
-      class: "sklearn.neural_network.MLPClassifier"
-      params:
-        # Usar una arquitectura potente pero probar con la más pequeña del grid para velocidad
-        hidden_layer_sizes: (64) 
-        activation: "relu"
-        solver: "adam"
-        alpha: 0.0001
-        learning_rate: "adaptive"
-        max_iter: 500
-        early_stopping: true
-        n_iter_no_change: 20
-        random_state: 42
-        # Aumentar el tamaño del batch para acelerar el cálculo del gradiente (requiere más RAM)
-        batch_size: 256 # 
-      grid:
-        # Grid Mínimo: Solo buscar el tamaño de la capa (dos opciones) y una tasa de aprendizaje.
-        hidden_layer_sizes: 
-          - [64]
-          - [512, 256] # Arquitectura más profunda para probar el rendimiento
-        # learning_rate_init: [0.001, 0.01] # Mantenerlo para la búsqueda
-        alpha: [0.001] # Fijar a un solo valor de regularización (reduce el grid a 2 combinaciones)
-        
-    # ------------------------------------------------------------------
-    # 7. LinearSVC
-    # ------------------------------------------------------------------
-    - name: "LinearSVC"
-      enabled: false
-      class: "sklearn.svm.LinearSVC"
-      params:
-        random_state: 42
-        class_weight: "balanced"  # Para manejar el desbalance
-        max_iter: 3000           # Iteraciones máximas
-        tol: 0.0001               # Tolerancia para convergencia
-      grid:
-        C: [0.01, 0.1, 1.0]
-    
-    # Opcional: versión más rápida de LogisticRegression con L2 para comparación
-    # ------------------------------------------------------------------
-    - name: "LogisticRegression_L2"
-      enabled: false  # Puede habilitarse para comparación más rápida
-      class: "sklearn.linear_model.LogisticRegression"
-      params:
-        random_state: 42
-        class_weight: "balanced"
-        max_iter: 3000          # Mucho más rápido con L2
-        tol: 0.0001
-        n_jobs: 1
-      grid:
-        C: [0.1, 1.0, 10, 100, 1000]
-        penalty: ["l2"]
-        solver: ["lbfgs"]     # Solver más rápido para L2
-
-    - name: "MLPBayesBinW"
-      enabled: false
-      class: "libraries.mlpbayesian2.MLPBayesBinW"
-      params:
-        learning_rate_init: 0.0001
-        momentum: 0.9
-        learning_rate_inc: 1.05
-        learning_rate_dec: 2.0
-        update: "momentum"
-        type_batch: "representative"
-        type_init: "uniform"
-        warm_start: false
-        flag_evo: false
-        parzen_params: ["gauss", 1, 0]          # [tipo, ancho, offset]
-        class_prob: [0.5, 0.5]                  # será sobrescrito si quieres
-        n_epoch: 1000                           # número máximo de épocas
-        # n_batch: 250
-      grid:
-        layers_size: [[200]]                    # [1 capa con 100 neuronas]
-        # layers_size: [[100, 50], [200]]      # ← ejemplos para más capas
-        activations: [["relu", "identity"]]
-        drop_out: [[0.0, 0.2]]                # dropout por capa (lista vacía = sin dropout)
-        n_batch: [128] # , 256]
-        
-    - name: LSEnsemble_Cal
-      enabled: true
-      class: libraries.labelswitching.LSEnsemble
-      LSE_optimization:
-        SW: true
-        QC: false
-        RI_C: false
-        RI_P: false
-      params:
-        # Base learner type: use 'CalibratedBooster' to wrap tree/linear models with calibration
-        base_learner: FAMLP # LogReg # CalibratedBooster # FAMLP # Parzen # 
-        activation_fn: relu
-        optim: adam # lbfgs # adam
-                
-        # Calibration method applied after the base model prediction.
-        # Can be set here or overridden in base_learner_params.
-        # Recommended: 'isotonic' for regression tasks, 'sigmoid' or 'isotonic' for classification.
-        calibration_method: null # null # isotonic
-
-      dynamic_params:
-        # Asymmetric switching parameters (core of Label Switching Ensemble)
-        LS_alpha: [0, 0.05, 0.1, 0.15]  # Majority → minority switching factor. # ['auto', 4]
-        LS_beta: [0, 0.05]              # Minority → majority switching factor
-        
-        # Cost and rebalancing factors
-        LS_Q_C: [1, 0.5, 0.33333, 0.25]      # Cost ratio QC = (C10 - C00) / (C01 - C11)
-        LS_Q_RB_S: ['auto', 5]               # Rebalancing factor for neutral population (SMOTE-like)  # ['full'] #  [1, 2, 4, 8]
-        LS_Q_RB_C: ['auto', 5]               # Classification-oriented rebalancing cost  # ['full'] #  [1, 2, 4, 8]
-        
-        # Ensemble structure
-        LS_num_experts: [5]                 # Number of experts in the ensemble
-        
-        # MLP-specific parameters below — ignored when base_learner='CalibratedBooster'
-        # Warnings will be printed if non-default values are used
-        LS_hidden_size: [60] # [60]                 # Hidden layer size (ignored for boosters)
-        LS_drop_out: [0.0]                          # Dropout rate (ignored for boosters)
-        LS_n_batch: [256] # ["auto"] #              # Batch size during training (ignored for boosters)
-        LS_n_epoch: [200] # [1] #                   # Number of training epochs (ignored for boosters)
-        LS_mode: ["random"] # ["representative"] #  # Expert initialization/sampling mode (ignored for boosters)
-    
-      # All booster-specific configuration goes here.
-      # These kwargs are passed directly to CalibratedBooster constructor.
-      base_learner_params:
-          # Base model family used inside CalibratedBooster
-          model_type: lgbm                    # Options: 'lgbm', 'xgb', 'cat', 'rf', 'logreg'
-        
-          # Task type handled by the internal model
-          task: classification                # Options: 'classification' or 'regression'
-        
-          # Output compression mode of CalibratedBooster
-          output_act: 0                       # 0 = linear, 1 = tanh-based, 2 = scaled tanh
-        
-          # ────────────────────────────────────────────────
-          # LightGBM default parameters (active when model_type: lgbm)
-          # ────────────────────────────────────────────────
-          boosting_type: gbdt
+      # ------------------------------------------------------------------
+      # 1. Random Forest
+      # ------------------------------------------------------------------
+      - name: "RandomForestClassifier"
+        enabled: false
+        class: "sklearn.ensemble.RandomForestClassifier"
+        params:
           n_jobs: 1
-          verbosity: -1
-          force_col_wise: true
-        
-          ## Tree structure
+          class_weight: null # "balanced" # 
+          random_state: 42
+          # criterion: "log_loss"
+        # dynamic_params:
+          # n_estimators: [200, 400]
+          # max_depth: [null, 30]
+          # min_samples_split: [2, 5]
+        dynamic_params:
+           criterion: ["log_loss"] # , 'gini', 'entropy']
+           n_estimators: [50, 100]
+           max_depth: [3, 5, 15]
+           max_leaf_nodes: [8, 16]
+    
+      # ------------------------------------------------------------------
+      # 2. LightGBM
+      # ------------------------------------------------------------------
+      - name: "LGBMClassifier"
+        enabled: false
+        class: "lightgbm.LGBMClassifier"
+        params:
+          boosting_type: "gbdt"
           max_depth: -1
-          num_leaves: 50
-          subsample: 0.8
-          min_child_samples: 20
-        
-          ## Learning
-          learning_rate: 0.1
-          n_estimators: 100
-          # is_unbalance: true
+          force_col_wise: true
+          verbosity: -1
+          random_state: 42
+          n_jobs: 1    
+          is_unbalance: true # false # 
+          scale_pos_weight:  null # "auto_cost"  #
+        dynamic_params:
+          # Para context only
+          # {'n_estimators': 100, 'learning_rate': 0.1, 'num_leaves': 50, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 30}
+          # Beneficio = 0.85974
+          # {'n_estimators': 250, 'learning_rate': 0.1, 'num_leaves': 50, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 50}
+          # {'n_estimators': 150, 'learning_rate': 0.1, 'num_leaves': 50, 'min_child_samples': 50, 'max_depth': -1}
+          # Beneficio = 0.87415 ±0.00000
+          # {'n_estimators': 100, 'learning_rate': 0.1, 'num_leaves': 63, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 30}
+          # {'n_estimators': 150, 'learning_rate': 0.1, 'num_leaves': 63, 'subsample': 0.8, 'colsample_bytree': 1.0, 'min_child_samples': 30}
+          # Beneficio = 0.87751 ±0.00000
+    
+          n_estimators: [100, 150]          # 100 y 150 son los que dan los mejores resultados
+          learning_rate: [0.1]              # Fijo: 0.1 es claramente superior
+          num_leaves: [50, 63]              # 50 y 63 son los valores ganadores
+          subsample: [0.8, 1.0]             # Subsampling: 0.8, 0.9, 1.0
+          colsample_bytree: [1.0]           # Fijo: 1.0 es mejor
+          min_child_samples: [20, 30]       # 20 para máximo sin contexto, 
+                                            # 50 es más regularizado y aparece en tops
+                                            # 20 y 30, mejor combinacion
+    
+      # ------------------------------------------------------------------
+      # 3. Logistic Regression (solver estándar)
+      # ------------------------------------------------------------------
+      - name: "LogisticRegression"
+        enabled: false
+        class: "sklearn.linear_model.LogisticRegression"
+        params:
+          random_state: 42
+          class_weight: "balanced"      # reequilibrio automático
+          max_iter: 1000
+          n_jobs: 1                     # ← Evita el warning con liblinear
+        dynamic_params:
+          C: [0.01, 0.1, 1.0, 10.0]
+          # Combinaciones válidas según solver
+          penalty: ["l1"]
+          # solver: ["saga"]  # Soporta L1 y es eficiente para datasets grandes
           
-          # ────────────────────────────────────────────────
-          # XGBoost default parameters (uncomment model_type: xgb to activate)
-          # These are the values you have in _get_default_params() for 'xgb'
-          # ────────────────────────────────────────────────
-          # verbosity: 0
-          # n_estimators: 100
-          # learning_rate: 0.1
-          # max_depth: 6
-          # min_child_weight: 1
-          # gamma: 0
-          # subsample: 1.0
-          # colsample_bytree: 1.0
-          # reg_lambda: 0.0
-          # reg_alpha: 0.0
-          # tree_method: hist
-          # n_jobs: 1              # n_jobs: -1 -> All cores (can be aggressive)
+          # penalty: ["l1", "l2"]
+          # solver: ["liblinear", "saga"]   # ← saga soporta l1 y l2
+          solver: ["liblinear"] # → solo l1/l2
+          # solver: ["saga"]    # → l1/l2/elasticnet
+          # solver: ["sag"]     # → solo l2
+          
+      # ------------------------------------------------------------------
+      # 4. Logistic Regression con SGD (útil para datasets muy grandes)
+      # ------------------------------------------------------------------
+      - name: "SGDClassifier_LR"
+        enabled: false
+        class: "sklearn.linear_model.SGDClassifier"
+        params:
+          random_state: 42
+          n_jobs: 1
+          loss: "log_loss"
+          learning_rate: "optimal"
+          early_stopping: false
+          class_weight: "balanced"
+        dynamic_params:
+          penalty: ["l1", "l2", "elasticnet"]
+          alpha: [0.0001, 0.001]
+          l1_ratio: [0.15, 0.5]         # solo se usa cuando penalty='elasticnet'
+    
+      # ------------------------------------------------------------------
+      # 5. XGBoost 
+      # ------------------------------------------------------------------
+      - name: "XGBClassifier"
+        enabled: false
+        class: "xgboost.XGBClassifier"
+        params:
+          eval_metric: "logloss"
+          random_state: 42
+          n_jobs: 1
+          tree_method: "hist"
+        dynamic_params:
+          scale_pos_weight: ["auto"]             # Workaround for balanced classification
+          n_estimators: [100, 250, 400]
+          learning_rate: [0.05, 0.1]
+          max_depth: [6]
+          subsample: [0.8, 1.0]
+          colsample_bytree: [1.0] # [0.8, 1.0]
+          min_child_weight: [1, 10]
+          gamma: [0.1] # [0, 0.1]
+          
+      # ------------------------------------------------------------------
+      # 5. XGBoost - gblinear
+      # ------------------------------------------------------------------
+      - name: "XGBClassifier_linear"
+        enabled: false
+        class: "xgboost.XGBClassifier"
+        params:
+            eval_metric: "logloss"
+            random_state: 42
+            n_jobs: 1
+            booster: "gblinear"
+        dynamic_params:
+            scale_pos_weight: ["auto"]     # sin ponderación interna
+            n_estimators: [200]          # punto central que reporta tu compañero
+            learning_rate: [0.03, 0.05]
+            reg_alpha: [0.0, 0.01]
+            reg_lambda: [0.0, 0.1]
         
+      # ------------------------------------------------------------------
+      # 5. XGBoost - gbtree
+      # ------------------------------------------------------------------
+      - name: "XGBClassifier_gbtree"
+        enabled: false
+        class: "xgboost.XGBClassifier"
+        params:
+          eval_metric: "logloss"
+          random_state: 42
+          n_jobs: 1
+          tree_method: "hist"
+          booster: "gbtree"
+        dynamic_params:
+          scale_pos_weight: ["auto"]
+          n_estimators: [100, 200]
+          learning_rate: [0.05, 0.1]
+          max_depth: [3, 5, 6]
+          subsample: [0.8, 0.9]
+          colsample_bytree: [0.8, 1.0]
+          min_child_weight: [1, 5]
+          gamma: [0.0]
+          
+      # ------------------------------------------------------------------
+      # 5. XGBoost - gbtree
+      # ------------------------------------------------------------------
+      - name: "XGBClassifier_mini"
+        enabled: false
+        class: "xgboost.XGBClassifier"
+        params:
+          eval_metric: "logloss"
+          random_state: 42
+          n_jobs: 1
+          tree_method: "hist"
+          # booster: "gbtree"
+
+        dynamic_params:
+          scale_pos_weight: ["auto"]
+          n_estimators: [100]
+          learning_rate: [0.05]
+          max_depth: [3]
+          subsample: [0.8]
+          colsample_bytree: [0.8]
+          min_child_weight: [1]
+          gamma: [0.1]
+          
+      # ------------------------------------------------------------------
+      # 6. MLPClassifier (Red Neuronal Profunda - Deep Neural Network)
+      # ------------------------------------------------------------------
+      - name: "MLPClassifier"
+        enabled: false
+        class: "sklearn.neural_network.MLPClassifier"
+        params:
+          # Usar una arquitectura potente pero probar con la más pequeña del grid para velocidad
+          hidden_layer_sizes: (64) 
+          activation: "relu"
+          solver: "adam"
+          alpha: 0.0001
+          learning_rate: "adaptive"
+          max_iter: 500
+          early_stopping: true
+          n_iter_no_change: 20
+          random_state: 42
+          # Aumentar el tamaño del batch para acelerar el cálculo del gradiente (requiere más RAM)
+          batch_size: 256 # 
+        dynamic_params:
+          # Grid Mínimo: Solo buscar el tamaño de la capa (dos opciones) y una tasa de aprendizaje.
+          hidden_layer_sizes: 
+            - [64]
+            - [512, 256] # Arquitectura más profunda para probar el rendimiento
+          # learning_rate_init: [0.001, 0.01] # Mantenerlo para la búsqueda
+          alpha: [0.001] # Fijar a un solo valor de regularización (reduce el grid a 2 combinaciones)
+          
+      # ------------------------------------------------------------------
+      # 7. LinearSVC
+      # ------------------------------------------------------------------
+      - name: "LinearSVC"
+        enabled: false
+        class: "sklearn.svm.LinearSVC"
+        params:
+          random_state: 42
+          class_weight: "balanced"  # Para manejar el desbalance
+          max_iter: 3000           # Iteraciones máximas
+          tol: 0.0001               # Tolerancia para convergencia
+        dynamic_params:
+          C: [0.01, 0.1, 1.0]
+      
+      # Opcional: versión más rápida de LogisticRegression con L2 para comparación
+      # ------------------------------------------------------------------
+      - name: "LogisticRegression_L2"
+        enabled: true  # Puede habilitarse para comparación más rápida
+        class: "sklearn.linear_model.LogisticRegression"
+        params:
+          random_state: 42
+          class_weight: "balanced"
+          max_iter: 3000          # Mucho más rápido con L2
+          tol: 0.0001
+          n_jobs: 1
+        dynamic_params:
+          C: [0.01, 0.1, 1.0, 10, 100, 1000]
+          penalty: ["l2"]
+          solver: ["lbfgs"]     # Solver más rápido para L2
+          
+      - name: "LogisticRegression_L2_solvers"
+        enabled: true
+        class: sklearn.linear_model.LogisticRegression
+        params:
+            random_state: 42
+            class_weight: balanced
+            max_iter: 10000
+            tol: 0.0001
+            n_jobs: 1
+        dynamic_params:
+            C: [0.0001, 0.0003, 0.001, 0.003, 0.01]
+            penalty: ["l2"]
+            solver: ["lbfgs", "liblinear", "newton-cg", "saga"]
+
+      - name: "LogisticRegression_L1_sparse"
+        enabled: true
+        class: sklearn.linear_model.LogisticRegression
+        params:
+            random_state: 42
+            class_weight: balanced
+            max_iter: 10000
+            tol: 0.0001
+            n_jobs: 1
+        dynamic_params:
+            C: [0.001, 0.003, 0.01, 0.03, 0.1]
+            penalty: ["l1"]
+            solver: ["liblinear", "saga"]
+
+      - name: "LogisticRegression_elasticnet"
+        enabled: true
+        class: sklearn.linear_model.LogisticRegression
+        params:
+            random_state: 42
+            class_weight: balanced
+            max_iter: 12000
+            tol: 0.0001
+            n_jobs: 1
+        dynamic_params:
+            C: [0.0003, 0.001, 0.003, 0.01, 0.03]
+            penalty: ["elasticnet"]
+            solver: ["saga"]
+            l1_ratio: [0.15, 0.5, 0.85]
+
+      - name: "LogisticRegression_L2_manual_weights"
+        enabled: true
+        class: sklearn.linear_model.LogisticRegression
+        params:
+            random_state: 42
+            max_iter: 10000
+            tol: 0.0001
+            n_jobs: 1
+        dynamic_params:
+            C: [0.0003, 0.001, 0.003, 0.01]
+            penalty: ["l2"]
+            solver: ["lbfgs"]
+            class_weight:
+              - {0: 1.0, 1: 50.0}
+              - {0: 1.0, 1: 100.0}
+              - {0: 1.0, 1: 150.0}
+              - {0: 1.0, 1: 200.0}
+    
+      - name: "MLPBayesBinW"
+        enabled: false
+        class: "libraries.mlpbayesian2.MLPBayesBinW"
+        params:
+          learning_rate_init: 0.0001
+          momentum: 0.9
+          learning_rate_inc: 1.05
+          learning_rate_dec: 2.0
+          update: "momentum"
+          type_batch: "representative"
+          type_init: "uniform"
+          warm_start: false
+          flag_evo: false
+          parzen_params: ["gauss", 1, 0]          # [tipo, ancho, offset]
+          class_prob: [0.5, 0.5]                  # será sobrescrito si quieres
+          n_epoch: 1000                           # número máximo de épocas
+          # n_batch: 250
+        dynamic_params:
+          layers_size: [[200]]                    # [1 capa con 100 neuronas]
+          # layers_size: [[100, 50], [200]]      # ← ejemplos para más capas
+          activations: [["relu", "identity"]]
+          drop_out: [[0.0, 0.2]]                # dropout por capa (lista vacía = sin dropout)
+          n_batch: [128] # , 256]
+          
+      - name: LSEnsemble_Cal
+        enabled: false
+        class: libraries.labelswitching.LSEnsemble
+        LSE_optimization:
+          SW: true
+          QC: true
+          RI_C: false
+          RI_P: false
+        params:
+          # Base learner type: use 'CalibratedBooster' to wrap tree/linear models with calibration
+          base_learner: AMLP # LogReg # CalibratedBooster # Parzen # DAMLP #
+          activation_fn: tanh
+          optim: lbfgs # adam # 
+                  
+          # Calibration method applied after the base model prediction.
+          # Can be set here or overridden in base_learner_params.
+          # Recommended: 'isotonic' for regression tasks, 'sigmoid' or 'isotonic' for classification.
+          calibration_method: null # isotonic # 
+    
+        dynamic_params:
+          # Asymmetric switching parameters (core of Label Switching Ensemble)
+          alpha: [0.295, 0.3, 0.305, 0.31] # ['auto', 5] #   # Majority → minority switching factor. # ['auto', 4]
+          beta: [0.0]                               # Minority → majority switching factor
+          
+          # Cost and rebalancing factors
+          Q_C: [0.65, 0.67, 0.69, 0.7] # [1, 0.5, 0.33333, 0.25]      # Cost ratio QC = (C10 - C00) / (C01 - C11)
+          Q_RB_S: ['auto', 5]               # Rebalancing factor for neutral population (SMOTE-like)  # ['full'] #  [1, 2, 4, 8]
+          Q_RB_C: ['auto', 5]               # Classification-oriented rebalancing cost  # ['full'] #  [1, 2, 4, 8]
+          
+          # Ensemble structure
+          num_experts: [31]                 # Number of experts in the ensemble
+          
+          # MLP-specific parameters below — ignored when base_learner='CalibratedBooster'
+          # Warnings will be printed if non-default values are used
+          hidden_size: [30] # [60]                 # Hidden layer size (ignored for boosters)
+          drop_out: [0.0]                          # Dropout rate (ignored for boosters)
+          n_batch: [256] # ["auto"] #              # Batch size during training (ignored for boosters)
+          n_epoch: [300] # [1] #                   # Number of training epochs (ignored for boosters)
+          mode: ["random"] # ["representative"] #  # Expert initialization/sampling mode (ignored for boosters)
+      
+        # All booster-specific configuration goes here.
+        # These kwargs are passed directly to CalibratedBooster constructor.
+        base_learner_params:
+            # Base model family used inside CalibratedBooster
+            model_type: lgbm                    # Options: 'lgbm', 'xgb', 'cat', 'rf', 'logreg'
+          
+            # Task type handled by the internal model
+            task: classification                # Options: 'classification' or 'regression'
+          
+            # Output compression mode of CalibratedBooster
+            output_act: 0                       # 0 = linear, 1 = tanh-based, 2 = scaled tanh
+          
+            # ────────────────────────────────────────────────
+            # LightGBM default parameters (active when model_type: lgbm)
+            # ────────────────────────────────────────────────
+            boosting_type: gbdt
+            n_jobs: 1
+            verbosity: -1
+            force_col_wise: true
+          
+            ## Tree structure
+            max_depth: -1
+            num_leaves: 50
+            subsample: 0.8
+            min_child_samples: 20
+          
+            ## Learning
+            learning_rate: 0.1
+            n_estimators: 100
+            # is_unbalance: true
+            
+            # ────────────────────────────────────────────────
+            # XGBoost default parameters (uncomment model_type: xgb to activate)
+            # These are the values you have in _get_default_params() for 'xgb'
+            # ────────────────────────────────────────────────
+            # verbosity: 0
+            # n_estimators: 100
+            # learning_rate: 0.1
+            # max_depth: 6
+            # min_child_weight: 1
+            # gamma: 0
+            # subsample: 1.0
+            # colsample_bytree: 1.0
+            # reg_lambda: 0.0
+            # reg_alpha: 0.0
+            # tree_method: hist
+            # n_jobs: 1              # n_jobs: -1 -> All cores (can be aggressive)
