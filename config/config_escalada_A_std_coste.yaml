@@ -485,7 +485,42 @@ training:
       # B_B=0.7595, BA=0.8347, pD=0.6842, pFA=0.0148
       #
       # Mejor LSEnsemble + AMLP observado / A / std:
-      # B_B=0.77744, BA=0.7128, pD=0.8421, pFA=0.4166
+      # B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
+      #
+      # Configuración LSEnsemble + AMLP:
+      # base_learner: AMLP
+      # input_size: 1030
+      # alpha: 0.315
+      # beta: 0.0
+      # QC: 1.75
+      # Q_RB_S: 1
+      # Q_RB_C: 1
+      # num_experts: 31
+      # class_cost: [1.0, 3.0]
+      #
+      # Base AMLP:
+      # hidden_size: 30
+      # activation_fn: tanh
+      # output_act: 1
+      # drop_out: 0.0
+      # optim: lbfgs
+      # n_epoch: 50
+      # mode: random
+      # n_batch: 1024
+      # learning_rate: null
+      # weight_decay: 0.0
+      # early_stopping: true
+      # es_patience: 10
+      # es_tol: 0.0001
+      # lbfgs_max_iter: 150
+      # lbfgs_max_eval: 150
+      #
+      # Warm start AMLP:
+      # optim: rmsprop
+      # n_epoch: 300
+      # learning_rate: 0.003
+      # weight_decay: 0.0001
+      # debug: false
       #
       # Configuración LSEnsemble + CalibratedBooster/RF anterior:
       # B_B=0.87696, BA=0.7539, pD=1.0000, pFA=0.4922
@@ -511,11 +546,26 @@ training:
       # operativo hacia una región más favorable: detección completa con menor
       # falsa alarma.
       #
-      # Frente a LSEnsemble+AMLP, el cambio de base learner es decisivo:
-      # CalibratedBooster/RF produce una solución mucho más competitiva para
-      # costeP=3. AMLP quedaba atrapado entre un régimen conservador y otro de
-      # falsa alarma excesiva, mientras que RF como base learner permite alcanzar
-      # pD=1.0000 con una pFA menor.
+      # Frente a LSEnsemble+AMLP, CalibratedBooster/RF sigue siendo mejor en la
+      # métrica principal B_B, pero la diferencia ya no es tan grande como en
+      # barridos anteriores. La nueva configuración AMLP mejora claramente el
+      # resultado AMLP previo:
+      #
+      #   AMLP previo: B_B=0.77744, BA=0.7128, pD=0.8421, pFA=0.4166
+      #   AMLP actual: B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
+      #
+      # El nuevo AMLP desplaza el punto operativo hacia una solución mucho más
+      # equilibrada, con mayor detección y una falsa alarma sustancialmente
+      # menor. Aun así, CalibratedBooster/RF sigue siendo superior para el
+      # criterio BayesBenefit porque alcanza pD=1.0000:
+      #
+      #   LSE + AMLP: B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
+      #   LSE + RF  : B_B=0.89014, BA=0.7803, pD=1.0000, pFA=0.4394
+      #
+      # Por tanto, AMLP deja de ser una alternativa débil: mejora claramente
+      # el compromiso BA/pFA y supera la referencia Bayesian MLP de la tabla,
+      # pero no alcanza el beneficio Bayes del LSEnsemble con RF como base
+      # learner.
       #
       # Esta configuración supera en B_B a las referencias directas XGBoost y
       # LightGBM optimizadas en este bloque. Queda muy cerca del RF directo
