@@ -101,6 +101,79 @@ def _get_resolver_logger(logger=None):
     return logger if logger is not None else logging.getLogger(__name__)
 
 
+def get_enabled_models(model_list):
+    """
+    Return only enabled model blocks from a YAML model list.
+
+    Missing 'enabled' is treated as True for backward compatibility with
+    older configuration files.
+    """
+    return [
+        model_item
+        for model_item in model_list
+        if bool(model_item.get("enabled", True))
+    ]
+
+
+def _normalize_legacy_dynamic_param_names(dynamic_params):
+    """
+    Normalize legacy prefixed dynamic parameter names to constructor-ready names.
+
+    Canonical names are preserved. If a legacy key and its canonical equivalent
+    are both present, the configuration is ambiguous and a ValueError is raised.
+    """
+    legacy_aliases = {
+        "LS_alpha": "alpha",
+        "LS_beta": "beta",
+        "LS_Q_C": "Q_C",
+        "LS_Q_RB_S": "Q_RB_S",
+        "LS_Q_RB_C": "Q_RB_C",
+        "LS_num_experts": "num_experts",
+        "LS_hidden_size": "hidden_size",
+        "LS_drop_out": "drop_out",
+        "LS_n_batch": "n_batch",
+        "LS_n_epoch": "n_epoch",
+        "LS_mode": "mode",
+        "LR_C": "C",
+        "LR_penalty": "penalty",
+        "RF_n_estimators": "n_estimators",
+        "RF_max_depth": "max_depth",
+        "RF_min_samples_split": "min_samples_split",
+        "RF_min_samples_leaf": "min_samples_leaf",
+        "MLP_hidden_layer_sizes": "hidden_layer_sizes",
+        "MLP_activation": "activation",
+        "MLP_solver": "solver",
+        "MLP_alpha": "alpha",
+        "LGBM_num_leaves": "num_leaves",
+        "LGBM_learning_rate": "learning_rate",
+        "LGBM_n_estimators": "n_estimators",
+        "SVM_C": "C",
+        "SVM_gamma": "gamma",
+        "kNN_n_neighbors": "n_neighbors",
+        "kNN_metric": "metric",
+        "C45_max_depth": "max_depth",
+        "C45_min_samples_split": "min_samples_split",
+        "C45_min_samples_leaf": "min_samples_leaf",
+        "RB_n_estimators": "n_estimators",
+        "RB_base_estimator": "base_estimator",
+    }
+
+    normalized = {}
+
+    for key, value in dynamic_params.items():
+        normalized_key = legacy_aliases.get(key, key)
+
+        if normalized_key in normalized:
+            raise ValueError(
+                f"Ambiguous dynamic parameter configuration: '{key}' maps to "
+                f"'{normalized_key}', which is already defined."
+            )
+
+        normalized[normalized_key] = value
+
+    return normalized
+
+
 def _expand_lse_rebalance_values(values, param_name, qp_tr):
     """
     Expand LSE rebalance YAML specifications into explicit numeric search values.
@@ -470,7 +543,9 @@ def _resolve_lse_model_configurations(model_item, x_train=None, y_train_lab=None
     item = copy.deepcopy(model_item)
 
     params = dict(item.get("params", {}))
-    dynamic_params = dict(item.get("dynamic_params", {}))
+    dynamic_params = _normalize_legacy_dynamic_param_names(
+        dict(item.get("dynamic_params", {}))
+    )
     lse_optimization = dict(item.get("LSE_optimization", {}))
     base_learner_params = dict(item.get("base_learner_params", {}))
 
@@ -778,7 +853,9 @@ def _resolve_standard_model_configurations(model_item):
 
     model_name = item["name"]
     fixed_params = dict(item.get("params", {}))
-    dynamic_params = dict(item.get("dynamic_params", {}))
+    dynamic_params = _normalize_legacy_dynamic_param_names(
+        dict(item.get("dynamic_params", {}))
+    )
 
     if not dynamic_params:
         return [
@@ -797,8 +874,8 @@ def _resolve_standard_model_configurations(model_item):
     for combination in product(*values):
         param_dict = dict(zip(keys, combination))
 
-        # Start from all fixed parameters and add all dynamic parameters
-        # exactly as they are declared in YAML.
+        # Start from all fixed parameters and add all normalized dynamic
+        # parameters exactly as constructors expect them.
         updated_config = dict(fixed_params)
         updated_config.update(param_dict)
 
