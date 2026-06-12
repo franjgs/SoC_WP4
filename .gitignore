@@ -1,38 +1,14 @@
-# Datos y modelos (NUNCA subir)
+# Local data and trained models
 data/
 models/
-*.pkl
-*.joblib
-*.h5
-*.pth
 
-# Archivos del sistema
-.DS_Store
-__pycache__/
-*.pyc
+# Local experiment material
+local_configs/
+logs/
+results/
+results_*/
 
-# Entornos
-venv/
-env/
-.venv/
-.env/
-
-# Jupyter / logs
-.ipynb_checkpoints
-*.log
-
-# Configuraciones locales
-config/local_*.yaml
-config/*.pkl
-
-# Carpetas temporales
-htmlcov/
-.coverage
-.pytest_cache/
-
-# Local data, trained models and generated artifacts
-data/
-models/
+# Large/local artifacts
 *.pkl
 *.pickle
 *.joblib
@@ -46,10 +22,23 @@ models/
 *.onnx
 *.npy
 *.npz
-*.docx
-*.pdf
+
+# Python cache and virtual environments
 __pycache__/
-.DS_Store
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Jupyter / test artifacts
+.ipynb_checkpoints/
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Local configuration files
+config/local_*.yaml
+config/*.pkl
 
 # macOS metadata
 .DS_Store
