@@ -447,35 +447,47 @@ training:
           n_batch: [128] # , 256]
           
       # ------------------------------------------------------------------
-      # LSEnsemble + CalibratedBooster(RF) - Escalada / A+C / std / costes
+      # LSEnsemble + AMLP - Escalada / A+C / std / costes
       # Mejor configuración LSEnsemble reproducible observada con pkl de Marce.
       #
       # Mejor resultado reproducible:
-      # BayesBenefit=0.85792, BA=0.7158, pD=1.0000, pFA=0.5683
+      # BayesBenefit=0.89718 ±0.01883, BA=0.8294, pD=0.9649, pFA=0.3060
       #
       # Mejor configuración observada:
-      # base_learner: CalibratedBooster
+      # base_learner: AMLP
       # input_size: 1036
-      # alpha: 0.0
-      # beta: 0.025
-      # QC: 0.9
+      # alpha: 0.3125
+      # beta: 0.0
+      # QC: 1.55
       # Q_RB_S: 1
       # Q_RB_C: 1
-      # num_experts: 11
+      # num_experts: 31
       # class_cost: [1.0, 3.0]
       #
-      # Base learner CalibratedBooster:
-      # model_type: rf
-      # task: regression
-      # output_act: 0
+      # Base learner AMLP:
+      # hidden_size: 30
+      # activation_fn: tanh
+      # output_act: 1
+      # drop_out: 0.0
+      # debug: false
+      # optim: lbfgs
+      # n_epoch: 50
+      # mode: random
+      # n_batch: 1024
+      # learning_rate: null
+      # weight_decay: 0.0
+      # early_stopping: true
+      # es_patience: 10
+      # es_tol: 0.0001
+      # lbfgs_max_iter: 150
+      # lbfgs_max_eval: 150
       #
-      # Base RF:
-      # criterion: squared_error
-      # n_estimators: 50
-      # max_depth: null
-      # max_leaf_nodes: 8
-      # n_jobs: 1
-      # random_state: 42
+      # Warm start AMLP:
+      # optim: rmsprop
+      # n_epoch: 300
+      # learning_rate: 0.003
+      # weight_decay: 0.0001
+      # debug: false
       #
       # Costes usados:
       # escalada: neg=1, pos=3
@@ -486,22 +498,65 @@ training:
       # que es el base learner natural de referencia.
       # BayesBenefit=0.7648, BA=0.7928, pD=0.7368, pFA=0.1512
       #
-      # Comparación:
+      # Referencia tabla LightGBM / A+C / std / costes:
+      # BayesBenefit=0.9162, BA=0.8324, pD=1.0000, pFA=0.3351
+      #
+      # Referencia tabla RF / A+C / std / costes:
+      # BayesBenefit=0.9121, BA=0.8768, pD=0.9474, pFA=0.1938
+      #
+      # Mejor configuración LSEnsemble + CalibratedBooster(RF) anterior:
+      # BayesBenefit=0.85792, BA=0.7158, pD=1.0000, pFA=0.5683
+      # base_learner: CalibratedBooster
+      # model_type: rf
+      # task: regression
+      # output_act: 0
+      # alpha: 0.0
+      # beta: 0.025
+      # QC: 0.9
+      # num_experts: 11
+      # criterion: squared_error
+      # n_estimators: 50
+      # max_depth: null
+      # max_leaf_nodes: 8
+      #
+      # Comparación frente a la referencia Bayesian MLP / AMLP de la tabla:
       #   Tabla : BayesBenefit=0.7648, BA=0.7928, pD=0.7368, pFA=0.1512
-      #   Actual: BayesBenefit=0.85792, BA=0.7158, pD=1.0000, pFA=0.5683
+      #   Actual: BayesBenefit=0.89718 ±0.01883, BA=0.8294, pD=0.9649, pFA=0.3060
+      #
+      # Comparación frente al LSEnsemble + CalibratedBooster(RF) anterior:
+      #   LSE + RF  : BayesBenefit=0.85792, BA=0.7158, pD=1.0000, pFA=0.5683
+      #   LSE + AMLP: BayesBenefit=0.89718 ±0.01883, BA=0.8294, pD=0.9649, pFA=0.3060
       #
       # Comentario:
-      # La configuración LSEnsemble con CalibratedBooster(RF) supera claramente
-      # el BayesBenefit de la referencia indirecta Bayesian MLP / AMLP. La mejora
-      # se debe a detección completa, pD=1.0000 frente a 0.7368, aunque a costa
-      # de una falsa alarma mucho mayor. Por ello, BA queda por debajo de la
-      # tabla, pero el beneficio mejora bajo costes asimétricos. Frente a la
-      # configuración previa con QC=1 y n_estimators=25, esta variante aumenta
-      # BayesBenefit de 0.84842 a 0.85792.
+      # La configuración LSEnsemble con AMLP sustituye a la configuración previa
+      # con CalibratedBooster(RF) como mejor LSEnsemble observado para
+      # Escalada / A+C / std / costes. Aunque AMLP pierde algo de detección
+      # respecto a RF, pD=0.9649 frente a 1.0000, reduce de forma muy importante
+      # la falsa alarma, pFA=0.3060 frente a 0.5683. Esta reducción compensa la
+      # pérdida de detección bajo el criterio de BayesBenefit.
       #
-      # Se congela como mejor configuración LSEnsemble reproducible observada
-      # para Escalada / A+C / std / costes asimétricos, usando BayesBenefit como
+      # Frente a la referencia Bayesian MLP / AMLP de la tabla, el nuevo
+      # LSEnsemble + AMLP mejora claramente BayesBenefit, BA y pD. El aumento
+      # de pFA es esperable porque el punto operativo se desplaza hacia mayor
+      # detección, coherente con costes asimétricos costeP=3, costeN=1.
+      #
+      # Frente a las mejores referencias de tabla para A+C / std / costes, el
+      # resultado queda por debajo de LightGBM y RF en BayesBenefit, pero es
+      # competitivo: se aproxima a LightGBM reduciendo pFA, aunque sin alcanzar
+      # pD=1.0000.
+      #
+      # Dentro del barrido AMLP, la mejor zona aparece con alpha=0.3125 y
+      # QC=1.55. Valores mayores de QC reducen la falsa alarma, pero penalizan
+      # demasiado la detección y disminuyen BayesBenefit. Por tanto, se congela
+      # esta configuración como mejor LSEnsemble reproducible observado para
+      # Escalada / A+C / std / costes asimétricos, usando BayesBenefit como
       # criterio principal de selección.
+      #
+      # Nota metodológica:
+      # Al tratarse de LSEnsemble con AMLP, Label Switching y varias
+      # realizaciones, se conserva la desviación observada en BayesBenefit.
+      # Si el final_refit modifica las métricas finales, sustituir estos valores
+      # por los obtenidos tras el reentrenamiento final.
       # ------------------------------------------------------------------
       - name: "LSEnsemble_CalibratedBooster_RF_escalada_A_C_std_coste_pkl_Marce"
         enabled: false
