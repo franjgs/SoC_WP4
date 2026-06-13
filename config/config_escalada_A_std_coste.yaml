@@ -608,7 +608,7 @@ training:
           #
           # The specific parameters of each base learner are defined below in
           # base_learner_configs. Only the block matching this value is used.
-          base_learner: CalibratedBooster # AMLP # LogReg # Parzen # DAMLP #
+          base_learner: AMLP # CalibratedBooster # LogReg # Parzen # DAMLP #
 
           # Calibration method applied after the base learner prediction.
           # Usually null for AMLP / LogReg unless explicit calibration is needed.
@@ -689,7 +689,7 @@ training:
               #
               # If optim is minibatch:
               #   Number of minibatch training epochs.
-              n_epoch: 1
+              n_epoch: 50
 
               # Batch generation / sampling mode.
               #
@@ -963,17 +963,40 @@ training:
           #
           # alpha: majority → minority switching factor.
           # beta : minority → majority switching factor.
-          alpha: [0.0] # ['auto', 5]
-          beta: [0.035]
+          alpha: [0.315]
+          beta: [0.0]
 
           # Cost and rebalancing factors.
           #
-          # Q_C    : Bayes decision cost ratio QC = (C10 - C00) / (C01 - C11).
+          # Q_C is the multiplicative correction applied to the nominal
+          # Bayes decision cost ratio derived from class_cost:
+          #
+          #   QC_bayes = (C10 - C00) / (C01 - C11)
+          #
+          # with:
+          #   C10 = negative_class_cost  # false positive cost
+          #   C00 = 0.0                  # true negative cost
+          #   C01 = positive_class_cost  # false negative cost
+          #   C11 = 0.0                  # true positive cost
+          #
+          # The effective cost ratio used in the final LSEnsemble threshold is:
+          #
+          #   QC_eff = Q_C * QC_bayes
+          #
+          # For this block:
+          #   class_cost=[1,3]
+          #   QC_bayes = 1/3
+          #   Q_C = 1.55
+          #   QC_eff = 1.55/3 = 0.5167
+          #
+          # Therefore, Q_C is a correction / operating-point multiplier, not
+          # the final Bayes cost ratio itself.
+          #
           # Q_RB_S : neutral / population rebalancing factor.
           # Q_RB_C : classification-oriented rebalancing factor.
-          Q_C: [1.075] # [1, 0.5, 0.33333, 0.25]
-          Q_RB_S: ['auto', 5] # ['full'] # [1, 2, 4, 8]
-          Q_RB_C: ['full']    # ['auto', 5] # [1, 2, 4, 8]
+          Q_C: [1.55]
+          Q_RB_S: [1]
+          Q_RB_C: [1]
 
           # Ensemble structure.
-          num_experts: [11]
+          num_experts: [31]
