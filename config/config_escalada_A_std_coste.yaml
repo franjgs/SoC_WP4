@@ -453,46 +453,21 @@ training:
           n_batch: [128] # , 256]
           
       # ------------------------------------------------------------------
-      # LSEnsemble + CalibratedBooster/RF - Escalada / A / std / Bayes costs
+      # LSEnsemble + AMLP - Escalada / A / std / Bayes costs
       # Coste: escalada = {neg: 1, pos: 3}
       # Interpretación: c_M = 3 * c_FA
       # Métrica de selección:
       #   B_B = [(1 - pFA) + 3*pD] / 4
       #
-      # Mejor resultado observado con pkl de Fran:
-      # B_B=0.89014, BA=0.7803, pD=1.0000, pFA=0.4394
+      # Mejor resultado LSEnsemble observado con pkl de Fran:
+      # B_B=0.90630 ±0.01448, BA=0.8477, pD=0.9649, pFA=0.2695
       #
-      # Mejor configuración:
-      # base_learner: CalibratedBooster
-      # alpha: 0.0
-      # beta: 0.035
-      # QC: 1.075
-      # Q_RB_S: 1
-      # Q_RB_C: 1
-      # num_experts: 11
-      # class_cost: [1.0, 3.0]
-      #
-      # Base learner:
-      # model_type: rf
-      # task: regression
-      # output_act: 0
-      # criterion: squared_error
-      # n_estimators: 50
-      # max_depth: null
-      # max_leaf_nodes: 8
-      #
-      # Referencia tabla Bayes Bayesian MLP / A / std:
-      # B_B=0.7595, BA=0.8347, pD=0.6842, pFA=0.0148
-      #
-      # Mejor LSEnsemble + AMLP observado / A / std:
-      # B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
-      #
-      # Configuración LSEnsemble + AMLP:
+      # Mejor configuración LSEnsemble observada:
       # base_learner: AMLP
       # input_size: 1030
       # alpha: 0.315
       # beta: 0.0
-      # QC: 1.75
+      # QC: 1.55
       # Q_RB_S: 1
       # Q_RB_C: 1
       # num_experts: 31
@@ -503,6 +478,7 @@ training:
       # activation_fn: tanh
       # output_act: 1
       # drop_out: 0.0
+      # debug: false
       # optim: lbfgs
       # n_epoch: 50
       # mode: random
@@ -522,9 +498,48 @@ training:
       # weight_decay: 0.0001
       # debug: false
       #
+      # Segundo Mejor LSEnsemble + CalibratedBooster/RF observado / A / std:
+      # B_B=0.89014, BA=0.7803, pD=1.0000, pFA=0.4394
+      #
+      # Configuración LSEnsemble + CalibratedBooster/RF:
+      # base_learner: CalibratedBooster
+      # alpha: 0.0
+      # beta: 0.035
+      # QC: 1.075
+      # Q_RB_S: 1
+      # Q_RB_C: 1
+      # num_experts: 11
+      # class_cost: [1.0, 3.0]
+      #
+      # Base learner CalibratedBooster/RF:
+      # model_type: rf
+      # task: regression
+      # output_act: 0
+      # criterion: squared_error
+      # n_estimators: 50
+      # max_depth: null
+      # max_leaf_nodes: 8
+      #
       # Configuración LSEnsemble + CalibratedBooster/RF anterior:
       # B_B=0.87696, BA=0.7539, pD=1.0000, pFA=0.4922
       # alpha=0.0, beta=0.02, QC=1.025
+      #
+      # Mejor LSEnsemble + AMLP anterior / A / std:
+      # B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
+      #
+      # Configuración LSEnsemble + AMLP anterior:
+      # base_learner: AMLP
+      # input_size: 1030
+      # alpha: 0.315
+      # beta: 0.0
+      # QC: 1.75
+      # Q_RB_S: 1
+      # Q_RB_C: 1
+      # num_experts: 31
+      # class_cost: [1.0, 3.0]
+      #
+      # Referencia tabla Bayes Bayesian MLP / A / std:
+      # B_B=0.7595, BA=0.8347, pD=0.6842, pFA=0.0148
       #
       # Referencia RF directo optimizado / A / std:
       # B_B=0.89493, BA=0.8425, pD=0.9474, pFA=0.2624
@@ -536,44 +551,49 @@ training:
       # B_B=0.87361, BA=0.7998, pD=0.9474, pFA=0.3477
       #
       # Comentario:
-      # Esta es la mejor configuración LSEnsemble observada para
-      # Escalada/A/std/costes. Frente a la configuración anterior con
-      # CalibratedBooster/RF, mantiene pD=1.0000 y reduce pFA de 0.4922 a
-      # 0.4394, elevando B_B de 0.87696 a 0.89014.
+      # La mejor configuración LSEnsemble observada para Escalada/A/std/costes
+      # pasa a ser AMLP. Frente al mejor CalibratedBooster/RF anterior, pierde
+      # algo de detección, pD=0.9649 frente a 1.0000, pero reduce de forma
+      # importante la falsa alarma, pFA=0.2695 frente a 0.4394. Esta reducción
+      # compensa la pérdida de detección bajo el criterio BayesBenefit y eleva
+      # B_B de 0.89014 a 0.90630.
       #
-      # El cambio respecto al punto anterior se concentra en beta y QC:
-      # beta sube de 0.02 a 0.035 y QC de 1.025 a 1.075. Esto desplaza el punto
-      # operativo hacia una región más favorable: detección completa con menor
-      # falsa alarma.
+      # Comparación entre los dos mejores LSEnsemble observados:
+      #   LSE + RF   : B_B=0.89014, BA=0.7803, pD=1.0000, pFA=0.4394
+      #   LSE + AMLP : B_B=0.90630 ±0.01448, BA=0.8477, pD=0.9649, pFA=0.2695
       #
-      # Frente a LSEnsemble+AMLP, CalibratedBooster/RF sigue siendo mejor en la
-      # métrica principal B_B, pero la diferencia ya no es tan grande como en
-      # barridos anteriores. La nueva configuración AMLP mejora claramente el
-      # resultado AMLP previo:
+      # Por trazabilidad, se mantiene documentado el punto CalibratedBooster/RF,
+      # que fue el mejor LSEnsemble previo y que sigue siendo metodológicamente
+      # relevante porque alcanza detección completa. Sin embargo, el nuevo AMLP
+      # ofrece un punto operativo más favorable para la métrica de costes:
+      # mantiene una detección muy alta y reduce sustancialmente pFA.
       #
-      #   AMLP previo: B_B=0.77744, BA=0.7128, pD=0.8421, pFA=0.4166
-      #   AMLP actual: B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
+      # La mejora respecto al AMLP anterior también es clara:
+      #   AMLP anterior: B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
+      #   AMLP actual  : B_B=0.90630 ±0.01448, BA=0.8477, pD=0.9649, pFA=0.2695
       #
-      # El nuevo AMLP desplaza el punto operativo hacia una solución mucho más
-      # equilibrada, con mayor detección y una falsa alarma sustancialmente
-      # menor. Aun así, CalibratedBooster/RF sigue siendo superior para el
-      # criterio BayesBenefit porque alcanza pD=1.0000:
+      # El nuevo AMLP sacrifica algo de BA y aumenta pFA respecto al AMLP
+      # anterior, pero recupera mucha detección. Dado que c_M=3*c_FA, esta
+      # recuperación de pD domina el balance final y produce un BayesBenefit
+      # claramente superior.
       #
-      #   LSE + AMLP: B_B=0.86431 ±0.02179, BA=0.8514, pD=0.8772, pFA=0.1743
-      #   LSE + RF  : B_B=0.89014, BA=0.7803, pD=1.0000, pFA=0.4394
+      # Frente a los modelos directos optimizados, el nuevo LSEnsemble + AMLP
+      # supera en B_B al RF directo, XGBoost directo y LightGBM directo
+      # documentados para este bloque:
+      #   RF directo       : B_B=0.89493, BA=0.8425, pD=0.9474, pFA=0.2624
+      #   XGBoost directo  : B_B=0.87560, BA=0.9091, pD=0.8421, pFA=0.0239
+      #   LightGBM directo : B_B=0.87361, BA=0.7998, pD=0.9474, pFA=0.3477
+      #   LSE + AMLP      : B_B=0.90630 ±0.01448, BA=0.8477, pD=0.9649, pFA=0.2695
       #
-      # Por tanto, AMLP deja de ser una alternativa débil: mejora claramente
-      # el compromiso BA/pFA y supera la referencia Bayesian MLP de la tabla,
-      # pero no alcanza el beneficio Bayes del LSEnsemble con RF como base
-      # learner.
+      # Por tanto, se selecciona LSEnsemble + AMLP como mejor configuración
+      # LSEnsemble para Escalada/A/std/costes, manteniendo CalibratedBooster/RF
+      # como referencia histórica interna por trazabilidad.
       #
-      # Esta configuración supera en B_B a las referencias directas XGBoost y
-      # LightGBM optimizadas en este bloque. Queda muy cerca del RF directo
-      # optimizado, aunque RF directo sigue siendo algo mejor en B_B y bastante
-      # más equilibrado en pFA.
-      #
-      # Se selecciona esta configuración como mejor LSEnsemble para
-      # Escalada/A/std/costes.
+      # Nota metodológica:
+      # Al tratarse de LSEnsemble con AMLP, Label Switching y varias
+      # realizaciones, se conserva la desviación observada en BayesBenefit.
+      # Si el final_refit modifica las métricas finales, sustituir estos valores
+      # por los obtenidos tras el reentrenamiento final.
       # ------------------------------------------------------------------
       - name: "LSEnsemble_Escalada_A_std_coste_pkl_Fran"
         enabled: true
