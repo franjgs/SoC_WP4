@@ -42,3 +42,4 @@ config/*.pkl
 
 # macOS metadata
 .DS_Store
+~$*.docx
