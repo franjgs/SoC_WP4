@@ -452,31 +452,45 @@ training:
           n_batch: [128] # , 256]
           
       # ------------------------------------------------------------------
-      # LSEnsemble + CalibratedBooster(LGBM) - Reportado / A+C / std
-      # Mejor configuración seleccionada como punto operativo conservador:
-      # BA=0.86490, pD=0.7994, pFA=0.0696
+      # LSEnsemble + AMLP - Reportado / A+C / std / costes simétricos
+      # Mejor configuración LSEnsemble observada por BA:
+      # BA=0.87008, pD=0.8503, pFA=0.1101
       #
-      # Configuración seleccionada:
-      # base_learner: CalibratedBooster
-      # model_type: lgbm
-      # task: classification
-      # output_act: 0
-      # alpha: 0
-      # beta: 0.01
-      # QC: 1.05
+      # Mejor configuración observada:
+      # base_learner: AMLP
+      # input_size: 1036
+      # alpha: 0.20
+      # beta: 0.0
+      # QC: 1.15
       # Q_RB_S: 1
       # Q_RB_C: 1
-      # num_experts: 11
+      # num_experts: 31
+      # class_cost: [1.0, 1.0]
       #
-      # Base LGBM:
-      # boosting_type: gbdt
-      # n_estimators: 250
-      # learning_rate: 0.1
-      # num_leaves: 51
-      # max_depth: -1
-      # min_child_samples: 30
-      # colsample_bytree: 1.0
-      # is_unbalance: true
+      # Base AMLP:
+      # hidden_size: 30
+      # activation_fn: tanh
+      # output_act: 1
+      # drop_out: 0.0
+      # debug: false
+      # optim: lbfgs
+      # n_epoch: 2
+      # mode: random
+      # n_batch: 1024
+      # learning_rate: null
+      # weight_decay: 0.0
+      # early_stopping: true
+      # es_patience: 10
+      # es_tol: 0.0001
+      # lbfgs_max_iter: 150
+      # lbfgs_max_eval: 150
+      #
+      # Warm start AMLP:
+      # optim: rmsprop
+      # n_epoch: 300
+      # learning_rate: 0.003
+      # weight_decay: 0.0001
+      # debug: false
       #
       # Referencia tabla LightGBM / A+C / std:
       # BA=0.8705, pD=0.8190, pFA=0.0780
@@ -484,19 +498,36 @@ training:
       # Mejor LightGBM base observado:
       # BA=0.87491, pD=0.8226, pFA=0.0728
       #
+      # Configuración LSEnsemble + CalibratedBooster(LGBM) anterior:
+      # BA=0.86490, pD=0.7994, pFA=0.0696
+      # base_learner: CalibratedBooster
+      # model_type: lgbm
+      # task: classification
+      # output_act: 0
+      # alpha: 0.0
+      # beta: 0.01
+      # QC: 1.05
+      # num_experts: 11
+      #
       # Comentario:
-      # Aunque el máximo BA del barrido corresponde a alpha=0, beta=0 y QC=1,
-      # esta configuración se selecciona como punto operativo conservador del
-      # LSEnsemble. La activación de beta=0.01 junto con QC=1.05 reduce la falsa
-      # alarma hasta pFA=0.0696, a costa de perder detección frente al LGBM base.
+      # La mejor configuración LSEnsemble observada para Reportado / A+C / std
+      # con costes simétricos pasa a ser AMLP. Frente al punto anterior con
+      # CalibratedBooster(LGBM), aumenta BA de 0.86490 a 0.87008 y eleva la
+      # detección de pD=0.7994 a pD=0.8503, aunque con una falsa alarma mayor:
+      # pFA=0.1101 frente a 0.0696.
       #
-      # Frente a la referencia LightGBM de la tabla, este punto reduce pFA
-      # de 0.0780 a 0.0696, aunque también reduce pD de 0.8190 a 0.7994.
-      # Por tanto, no es el máximo BA absoluto, sino una alternativa de baja
-      # falsa alarma para Reportado / A+C / std.
+      # Comparación entre las dos mejores variantes LSEnsemble:
+      #   LSE + CalBooster(LGBM): BA=0.86490, pD=0.7994, pFA=0.0696
+      #   LSE + AMLP           : BA=0.87008, pD=0.8503, pFA=0.1101
       #
-      # En el ranking del barrido, esta configuración es la 5ª mejor por BA,
-      # correspondiente a la Config 8/48 de los logs.
+      # Frente a la referencia LightGBM de la tabla:
+      #   LightGBM: BA=0.8705,  pD=0.8190, pFA=0.0780
+      #   LSE AMLP: BA=0.87008, pD=0.8503, pFA=0.1101
+      #
+      # LSEnsemble queda prácticamente empatado con LightGBM en BA y obtiene
+      # mayor pD, pero no supera la BA de LightGBM porque su pFA es más alta.
+      # Se conserva esta configuración como mejor LSEnsemble observado para
+      # Reportado / A+C / std con costes simétricos.
       # ------------------------------------------------------------------
       - name: "LSEnsemble_reportado_A_C_std_pkl_Marce"
         enabled: true
