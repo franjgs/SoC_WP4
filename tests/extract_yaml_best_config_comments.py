@@ -3,6 +3,7 @@
 import argparse
 import csv
 import re
+from collections import Counter
 from pathlib import Path
 
 
@@ -93,34 +94,97 @@ def extract_metric(text, names):
 
 
 def infer_model_family(name, block):
-    combined = f"{name}\n{block}".lower()
-    if "lsensemble" in combined or "labelswitching" in combined:
-        return "LSEnsemble"
-    if "randomforest" in combined or "random forest" in combined:
+    name_lower = name.lower()
+    block_lower = block.lower()
+
+    if name == "MLPBayesBinW" or "mlpbayesbinw" in name_lower:
+        return ""
+
+    if "randomforest" in name_lower or "random forest" in name_lower:
         return "RF"
-    if "lgbm" in combined or "lightgbm" in combined:
+    if "lgbm" in name_lower or "lightgbm" in name_lower:
         return "LGBM"
-    if "xgb" in combined or "xgboost" in combined:
+    if "xgb" in name_lower or "xgboost" in name_lower:
         return "XGBoost"
-    if "mlpbayes" in combined or "bayesian mlp" in combined:
-        return "BayesianMLP"
-    if "svm" in combined or "svc" in combined:
-        return "SVM"
-    if "logisticregression" in combined or "logreg" in combined or "logistic regression" in combined:
+    if "logisticregression" in name_lower or "logreg" in name_lower:
         return "LR"
-    if "mlpclassifier" in combined or "amlp" in combined or "damlp" in combined:
-        return "MLP"
+    if "lsensemble" in name_lower:
+        return "LSEnsemble"
+
+    class_match = re.search(r"(?im)^\s*class\s*:\s*['\"]?([^'\"\n#]+)", block)
+    class_value = class_match.group(1).strip().lower() if class_match else block_lower
+
+    if "mlpbayesbinw" in class_value:
+        return ""
+    if "randomforest" in class_value:
+        return "RF"
+    if "lgbm" in class_value or "lightgbm" in class_value:
+        return "LGBM"
+    if "xgb" in class_value or "xgboost" in class_value:
+        return "XGBoost"
+    if "logisticregression" in class_value:
+        return "LR"
+    if "lsensemble" in class_value or "labelswitching" in class_value:
+        return "LSEnsemble"
     return ""
 
 
-def extract_base_learner(block, comment):
-    combined = f"{block}\n{comment}"
-    match = re.search(r"(?im)^\s*#?\s*base_learner\s*:\s*([A-Za-z0-9_]+)", combined)
+def strip_inline_comment(value):
+    cleaned = value.split("#", 1)[0].strip()
+    if cleaned.startswith(("'", '"')) and cleaned.endswith(("'", '"')):
+        cleaned = cleaned[1:-1]
+    return cleaned
+
+
+def extract_lse_base_learner(block, comment):
+    match = re.search(r"(?im)^\s*base_learner\s*:\s*([^#\n]+)", block)
+    if match:
+        return strip_inline_comment(match.group(1))
+
+    match = re.search(r"(?im)^\s*#\s*base_learner\s*:\s*([^#\n]+)", comment)
+    if match:
+        return strip_inline_comment(match.group(1))
+
+    match = re.search(r"(?i)base learner\s+([A-Za-z0-9_]+)", comment)
     if match:
         return match.group(1)
-    match = re.search(r"(?i)base learner\s+([A-Za-z0-9_]+)", combined)
+    return ""
+
+
+def extract_lse_base_model(block, comment, base_learner):
+    if base_learner != "CalibratedBooster":
+        return ""
+
+    lines = block.splitlines()
+    in_calibrated = False
+    calibrated_indent = None
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            continue
+
+        indent = line_indent(line)
+        if re.match(r"^CalibratedBooster\s*:\s*(#.*)?$", stripped):
+            in_calibrated = True
+            calibrated_indent = indent
+            continue
+
+        if in_calibrated and calibrated_indent is not None and indent <= calibrated_indent:
+            in_calibrated = False
+
+        if in_calibrated:
+            match = re.match(r"model_type\s*:\s*([^#\n]+)", stripped)
+            if match:
+                return strip_inline_comment(match.group(1)).lower()
+
+    match = re.search(r"(?im)^\s*model_type\s*:\s*([^#\n]+)", block)
     if match:
-        return match.group(1)
+        return strip_inline_comment(match.group(1)).lower()
+
+    match = re.search(r"(?im)^\s*model_type\s*:\s*([^#\n]+)", comment)
+    if match:
+        return strip_inline_comment(match.group(1)).lower()
     return ""
 
 
@@ -134,6 +198,8 @@ args = parser.parse_args()
 input_dir = Path(args.input_dir)
 output_path = Path(args.output)
 rows = []
+family_counter = Counter()
+lse_counter = Counter()
 
 if not input_dir.exists():
     raise SystemExit(f"Input directory not found: {input_dir}")
@@ -157,6 +223,19 @@ for path in sorted(input_dir.glob("*.yaml")):
         block = collect_model_block(lines, idx)
         metric_text = comment
 
+        model_family = infer_model_family(model_name, block)
+        if model_family not in ("RF", "LGBM", "LR", "XGBoost", "LSEnsemble"):
+            continue
+
+        base_learner = ""
+        lse_base_model = ""
+        warning = ""
+        if model_family == "LSEnsemble":
+            base_learner = extract_lse_base_learner(block, comment)
+            lse_base_model = extract_lse_base_model(block, comment, base_learner)
+            if not base_learner:
+                warning = "missing_lse_base_learner"
+
         row = {
             "source_yaml": path.name,
             "model_block_name": model_name,
@@ -165,15 +244,21 @@ for path in sorted(input_dir.glob("*.yaml")):
             "label_mode": label_mode,
             "suffix": suffix,
             "cost_mode": cost_mode,
-            "model_family": infer_model_family(model_name, block),
-            "base_learner": extract_base_learner(block, comment),
-            "BA": extract_metric(metric_text, ["BA"]),
+            "model_family": model_family,
+            "base_learner": base_learner,
+            "lse_base_model": lse_base_model,
             "BayesBenefit": extract_metric(metric_text, ["BayesBenefit", "B_B", "BB"]),
+            "BA": extract_metric(metric_text, ["BA"]),
             "pD": extract_metric(metric_text, ["pD"]),
             "pFA": extract_metric(metric_text, ["pFA"]),
+            "warning": warning,
+            "reference_yaml": "true" if "_AMLP.yaml" in path.name else "false",
             "comment_block": comment,
         }
         rows.append(row)
+        family_counter[model_family] += 1
+        if model_family == "LSEnsemble":
+            lse_counter[(base_learner, lse_base_model)] += 1
         count += 1
 
     print(f"{path.name}: extracted {count} models")
@@ -192,10 +277,13 @@ with output_path.open("w", encoding="utf-8", newline="") as handle:
             "cost_mode",
             "model_family",
             "base_learner",
-            "BA",
+            "lse_base_model",
             "BayesBenefit",
+            "BA",
             "pD",
             "pFA",
+            "warning",
+            "reference_yaml",
             "comment_block",
         ],
     )
@@ -204,3 +292,11 @@ with output_path.open("w", encoding="utf-8", newline="") as handle:
 
 print(f"Total models extracted: {len(rows)}")
 print(f"Inventory written: {output_path}")
+print("Count by model_family:")
+for key, value in sorted(family_counter.items()):
+    print(f"  {key}: {value}")
+print("LSEnsemble count by base_learner/lse_base_model:")
+for key, value in sorted(lse_counter.items()):
+    base_learner, lse_base_model = key
+    print(f"  {base_learner or '<missing>'}/{lse_base_model or '<empty>'}: {value}")
+print(f"reference_yaml true: {sum(1 for row in rows if row['reference_yaml'] == 'true')}")
