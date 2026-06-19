@@ -43,3 +43,9 @@ config/*.pkl
 # macOS metadata
 .DS_Store
 ~$*.docx
+
+# Versioned generated SOCTRA documentation inventory
+!docs/best_configurations_inventory.csv
+
+# Versioned generated SOCTRA documentation inventory
+!docs/best_configurations_inventory.csv
