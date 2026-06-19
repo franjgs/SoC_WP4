@@ -821,7 +821,7 @@ realizaciones, se conserva la desviación observada en BayesBenefit.
 Si el final_refit modifica las métricas finales, sustituir estos valores
 por los obtenidos tras el reentrenamiento final.
 ------------------------------------------------------------------"
-config_escalada_A_C_std_coste.yaml,LSEnsemble_Escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,rf,,,,,,false,
+config_escalada_A_C_std_coste.yaml,LSEnsemble_Escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,rf,,,,,missing_metrics,false,
 config_escalada_A_orig.yaml,RandomForestClassifier_A_orig,escalada,A,orig,,symmetric,RF,,,,0.72590,0.6500,0.1982,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A / orig
 Resultado actual:
@@ -1243,7 +1243,7 @@ Se congela como mejor configuración XGBoost reproducible observada para
 Escalada / A / orig / costes asimétricos, usando BayesBenefit como
 criterio principal de selección.
 ------------------------------------------------------------------"
-config_escalada_A_orig_coste.yaml,LSEnsemble_XGB_escalada_A_orig_coste_pkl_Marce,escalada,A,orig,coste,asymmetric,XGBoost,,,0.76334,0.5267,1.0000,0.9466,,false,"------------------------------------------------------------------
+config_escalada_A_orig_coste.yaml,LSEnsemble_XGB_escalada_A_orig_coste_pkl_Marce,escalada,A,orig,coste,asymmetric,LSEnsemble,CalibratedBooster,xgb,0.76334,0.5267,1.0000,0.9466,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(XGBoost) - Escalada / A / orig / costes
 Mejor configuración LSEnsemble con XGBoost observada con pkl de Marce.
 
@@ -2091,7 +2091,7 @@ Resultado más agresivo que la referencia: mayor pD, pero también
 mayor pFA. Mejora frente a la configuración previa en BA y detección,
 pero sigue por debajo de la tabla por exceso de falsa alarma.
 ------------------------------------------------------------------"
-config_escalada_C_std.yaml,LSEnsemble_LGBM_C_std_pkl_Marce,escalada,C,std,,symmetric,LGBM,,,,0.75085,0.8421,0.3404,,false,"------------------------------------------------------------------
+config_escalada_C_std.yaml,LSEnsemble_LGBM_C_std_pkl_Marce,escalada,C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,0.75085,0.8421,0.3404,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(LGBM) - Escalada / C / std
 Mejor resultado reproducible con pkl de Marce:
 BA=0.75085, pD=0.8421, pFA=0.3404
@@ -4350,7 +4350,7 @@ LSE observada para C/std porque mejora la detección y mantiene BA por
 encima de los modelos base salvo LightGBM de tabla, aunque no debe
 interpretarse como un modelo fuerte por sí solo.
 ------------------------------------------------------------------"
-config_reportado_C_std.yaml,LSEnsemble_LR_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,,,,,false,
+config_reportado_C_std.yaml,LSEnsemble_LR_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,,,,missing_metrics,false,
 config_reportado_C_std_coste.yaml,RandomForestClassifier_reportado_C_std_costes_pkl_Marce,reportado,C,std,coste,asymmetric,RF,,,0.67162,0.5095,0.0230,0.0041,,false,"------------------------------------------------------------------
 Random Forest - Reportado / C / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}

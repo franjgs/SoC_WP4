@@ -100,6 +100,8 @@ def infer_model_family(name, block):
     if name == "MLPBayesBinW" or "mlpbayesbinw" in name_lower:
         return ""
 
+    if "lsensemble" in name_lower:
+        return "LSEnsemble"
     if "randomforest" in name_lower or "random forest" in name_lower:
         return "RF"
     if "lgbm" in name_lower or "lightgbm" in name_lower:
@@ -108,14 +110,14 @@ def infer_model_family(name, block):
         return "XGBoost"
     if "logisticregression" in name_lower or "logreg" in name_lower:
         return "LR"
-    if "lsensemble" in name_lower:
-        return "LSEnsemble"
 
     class_match = re.search(r"(?im)^\s*class\s*:\s*['\"]?([^'\"\n#]+)", block)
     class_value = class_match.group(1).strip().lower() if class_match else block_lower
 
     if "mlpbayesbinw" in class_value:
         return ""
+    if "lsensemble" in class_value or "labelswitching" in class_value:
+        return "LSEnsemble"
     if "randomforest" in class_value:
         return "RF"
     if "lgbm" in class_value or "lightgbm" in class_value:
@@ -124,8 +126,6 @@ def infer_model_family(name, block):
         return "XGBoost"
     if "logisticregression" in class_value:
         return "LR"
-    if "lsensemble" in class_value or "labelswitching" in class_value:
-        return "LSEnsemble"
     return ""
 
 
@@ -188,6 +188,26 @@ def extract_lse_base_model(block, comment, base_learner):
     return ""
 
 
+def infer_lse_from_name_or_comment(name, comment, base_learner, lse_base_model):
+    combined = f"{name}\n{comment}".lower()
+
+    if base_learner and lse_base_model:
+        return base_learner, lse_base_model
+    if base_learner and base_learner != "CalibratedBooster":
+        return base_learner, lse_base_model
+
+    if "xgb" in combined or "xgboost" in combined:
+        return "CalibratedBooster", lse_base_model or "xgb"
+    if "lgbm" in combined or "lightgbm" in combined:
+        return "CalibratedBooster", lse_base_model or "lgbm"
+    if "_rf_" in combined or "randomforest" in combined or "random forest" in combined:
+        return "CalibratedBooster", lse_base_model or "rf"
+    if "_lr_" in combined or "logreg" in combined:
+        return base_learner or "LogReg", lse_base_model
+
+    return base_learner, lse_base_model
+
+
 parser = argparse.ArgumentParser(
     description="Build an inventory of best-configuration comments from canonical YAML files."
 )
@@ -233,8 +253,18 @@ for path in sorted(input_dir.glob("*.yaml")):
         if model_family == "LSEnsemble":
             base_learner = extract_lse_base_learner(block, comment)
             lse_base_model = extract_lse_base_model(block, comment, base_learner)
+            base_learner, lse_base_model = infer_lse_from_name_or_comment(
+                model_name, comment, base_learner, lse_base_model
+            )
             if not base_learner:
                 warning = "missing_lse_base_learner"
+
+        bayes_benefit = extract_metric(metric_text, ["BayesBenefit", "B_B", "BB"])
+        ba = extract_metric(metric_text, ["BA"])
+        pd = extract_metric(metric_text, ["pD"])
+        pfa = extract_metric(metric_text, ["pFA"])
+        if not any([bayes_benefit, ba, pd, pfa]):
+            warning = ";".join(part for part in [warning, "missing_metrics"] if part)
 
         row = {
             "source_yaml": path.name,
@@ -247,10 +277,10 @@ for path in sorted(input_dir.glob("*.yaml")):
             "model_family": model_family,
             "base_learner": base_learner,
             "lse_base_model": lse_base_model,
-            "BayesBenefit": extract_metric(metric_text, ["BayesBenefit", "B_B", "BB"]),
-            "BA": extract_metric(metric_text, ["BA"]),
-            "pD": extract_metric(metric_text, ["pD"]),
-            "pFA": extract_metric(metric_text, ["pFA"]),
+            "BayesBenefit": bayes_benefit,
+            "BA": ba,
+            "pD": pd,
+            "pFA": pfa,
             "warning": warning,
             "reference_yaml": "true" if "_AMLP.yaml" in path.name else "false",
             "comment_block": comment,
