@@ -12,6 +12,7 @@ Funcionalidades principales:
 - Soporte para ensemble cuando se reciben dos coded_data (alarm + context)
 """
 import logging
+import warnings
 from datetime import datetime
 import numpy as np
 import pandas as pd
@@ -22,6 +23,7 @@ import importlib
 from pathlib import Path
 from src.utils import _beneficio_metric, print_results, summarize_params_for_logging
 from src.ensembles import AlarmContextOptimizer, AlarmContextEnsemble
+from src.resources import resolve_resource_config
 
 from libraries.functions import resolve_model_configurations
 
@@ -95,6 +97,112 @@ def _is_model_family(model_name, family_name):
         True if model_name belongs to family_name.
     """
     return _model_family(model_name) == family_name
+
+
+def _get_runtime_resource_config(cfg):
+    """
+    Return normalized resource configuration from cfg, resolving it if needed.
+    """
+    if "runtime_resources" not in cfg:
+        cfg["runtime_resources"] = resolve_resource_config(cfg)
+    return cfg["runtime_resources"]
+
+
+def _default_n_jobs_for_model(model_name, resources):
+    """
+    Return the global n_jobs default for a model family.
+    """
+    if _is_model_family(model_name, "RandomForestClassifier"):
+        return resources.get("tree_n_jobs")
+    if _is_model_family(model_name, "LGBMClassifier"):
+        return resources.get("tree_n_jobs")
+    if _is_model_family(model_name, "XGBClassifier"):
+        return resources.get("tree_n_jobs")
+    if _is_model_family(model_name, "LogisticRegression"):
+        return resources.get("sklearn_n_jobs")
+    return None
+
+
+def _constructor_accepts_parameter(model_class, parameter_name):
+    """
+    Return True if a class constructor accepts a parameter.
+
+    This helper avoids injecting resource parameters such as n_jobs into
+    custom estimators that do not support them.
+    """
+    import inspect
+
+    try:
+        signature = inspect.signature(model_class.__init__)
+    except (TypeError, ValueError):
+        return False
+
+    if parameter_name in signature.parameters:
+        return True
+
+    for param in signature.parameters.values():
+        if param.kind == inspect.Parameter.VAR_KEYWORD:
+            return True
+
+    return False
+
+
+def _inject_default_n_jobs(params, model_name, model_class, resources, log=None):
+    """
+    Inject global n_jobs defaults without overriding explicit model settings.
+    """
+    log = log or logger
+    updated = dict(params)
+    default_n_jobs = _default_n_jobs_for_model(model_name, resources)
+
+    if default_n_jobs is not None and "n_jobs" not in updated:
+        if _constructor_accepts_parameter(model_class, "n_jobs"):
+            updated["n_jobs"] = int(default_n_jobs)
+        else:
+            log.info(
+                "Skipping global n_jobs injection for %s because constructor does not accept n_jobs.",
+                model_name
+            )
+
+    base_configs = updated.get("base_learner_configs")
+    if isinstance(base_configs, dict):
+        base_configs = {
+            learner_name: dict(learner_cfg)
+            for learner_name, learner_cfg in base_configs.items()
+        }
+        booster_cfg = base_configs.get("CalibratedBooster")
+        if isinstance(booster_cfg, dict):
+            model_configs = booster_cfg.get("model_configs")
+            if isinstance(model_configs, dict):
+                model_configs = {
+                    model_type: dict(model_cfg)
+                    for model_type, model_cfg in model_configs.items()
+                }
+                for model_type, model_cfg in model_configs.items():
+                    if "n_jobs" not in model_cfg:
+                        if model_type in {"lgbm", "xgb", "rf"}:
+                            default_nested_jobs = resources.get("tree_n_jobs")
+                        elif model_type == "logreg":
+                            default_nested_jobs = resources.get("sklearn_n_jobs")
+                        else:
+                            default_nested_jobs = None
+                        if default_nested_jobs is not None:
+                            model_cfg["n_jobs"] = int(default_nested_jobs)
+                booster_cfg["model_configs"] = model_configs
+            base_configs["CalibratedBooster"] = booster_cfg
+        updated["base_learner_configs"] = base_configs
+
+    return updated
+
+
+def _inject_default_device(params, model_name, resources):
+    """
+    Inject global device defaults for models that accept device.
+    """
+    updated = dict(params)
+    if _is_model_family(model_name, "LSEnsemble") and "device" not in updated:
+        updated["device"] = resources.get("device", "cpu")
+    return updated
 
 # =============================================================================
 # Build cost-sensitive sample weights
@@ -285,6 +393,22 @@ def _train_single_model(
     module_path, class_name = model_block["class"].rsplit(".", 1)
     model_class = getattr(importlib.import_module(module_path), class_name)
 
+    # ---------------------------------------------------------------------
+    # General training configuration
+    # ---------------------------------------------------------------------
+    training_cfg = cfg["training"]
+    strategy = training_cfg["model_selection"]
+    n_simus = training_cfg["n_simus"]
+    runtime_resources = _get_runtime_resource_config(cfg)
+    resources = runtime_resources["resources"]
+    execution = runtime_resources["execution"]
+    execution_mode = execution["mode"]
+    parallelize_configs = bool(execution["parallelize_configs"])
+    parallelize_simus = bool(execution["parallelize_simus"])
+    config_jobs = int(execution["config_jobs"])
+    sim_jobs = int(execution["sim_jobs"])
+    joblib_prefer = "threads" if execution["backend"] == "threads" else "processes"
+
     # Resolve all constructor-ready configurations from the YAML block.
     resolved_configurations = resolve_model_configurations(
         model_block=model_block,
@@ -293,25 +417,40 @@ def _train_single_model(
         logger=logger
     )
 
+    resolved_configurations = [
+        _inject_default_device(
+            _inject_default_n_jobs(params, model_name, model_class, resources, logger),
+            model_name,
+            resources
+        )
+        for params in resolved_configurations
+    ]
+
     if not resolved_configurations:
         raise RuntimeError(
             f"No configurations were resolved for model '{model_name}' "
             f"and label '{label_name}{suffix}'."
         )
 
-    # ---------------------------------------------------------------------
-    # General training configuration
-    # ---------------------------------------------------------------------
-    training_cfg = cfg["training"]
-    strategy = training_cfg["model_selection"]
-    n_simus = training_cfg["n_simus"]
-    parallelize_configs = bool(training_cfg.get("parallelize_configs", False))
-    parallel_jobs = int(training_cfg.get("parallel_jobs", -1))
+    uses_cuda_device = str(resources.get("device", "")).startswith("cuda")
+    if parallelize_simus and sim_jobs > 1 and uses_cuda_device:
+        warnings.warn(
+            "Parallel simulations with a CUDA device can multiply VRAM usage. "
+            "Use sim_jobs>1 only when the GPU has enough memory.",
+            RuntimeWarning
+        )
+        logger.warning(
+            "Parallel simulations with CUDA active | sim_jobs=%s | device=%s",
+            sim_jobs,
+            resources.get("device")
+        )
 
     # Optional final refit. It is forced in parallel mode to avoid transporting
     # fitted estimator objects across processes.
     final_refit = bool(training_cfg.get("final_refit", True))
-    if parallelize_configs:
+    if parallelize_configs and execution["force_final_refit_parallel"]:
+        final_refit = True
+    if parallelize_simus and execution["force_final_refit_parallel"]:
         final_refit = True
 
     cost_cfg = training_cfg["cost"].get(label_name, {})
@@ -471,19 +610,16 @@ def _train_single_model(
     
         best_local_model = None
         best_local_metric = -np.inf
-    
-        for _ in range(n_simus):
+
+        def _run_single_simulation(resolved_params, keep_model=True):
+            """
+            Train one model, predict, and return selection/reporting metrics.
+            """
             model = _fit_model_once(resolved_params)
             y_pred = model.predict(x_test)
     
             # Cost-sensitive Bayes benefit.
             metric = _beneficio_metric(y_test_lab, y_pred, costeN, costeP)
-            sim_metrics.append(metric)
-    
-            # Keep the best already-trained model for optional reuse.
-            if metric > best_local_metric:
-                best_local_metric = metric
-                best_local_model = model
     
             # Additional metrics for paper/reporting.
             tn, fp, fn, tp = confusion_matrix(
@@ -494,9 +630,37 @@ def _train_single_model(
     
             current_pD = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
             current_pFA = float(fp / (fp + tn)) if (fp + tn) > 0 else 0.0
-    
-            sim_pD.append(current_pD)
-            sim_pFA.append(current_pFA)
+
+            return {
+                "model": model if keep_model else None,
+                "metric": metric,
+                "pD": current_pD,
+                "pFA": current_pFA,
+            }
+
+        if parallelize_simus and n_simus > 1:
+            from joblib import Parallel, delayed
+
+            sim_results = Parallel(n_jobs=sim_jobs, prefer=joblib_prefer)(
+                delayed(_run_single_simulation)(resolved_params, keep_model=False)
+                for _ in range(n_simus)
+            )
+        else:
+            sim_results = [
+                _run_single_simulation(resolved_params, keep_model=True)
+                for _ in range(n_simus)
+            ]
+
+        for sim_result in sim_results:
+            metric = sim_result["metric"]
+            sim_metrics.append(metric)
+            sim_pD.append(sim_result["pD"])
+            sim_pFA.append(sim_result["pFA"])
+
+            # Keep the best already-trained model for optional reuse.
+            if sim_result.get("model") is not None and metric > best_local_metric:
+                best_local_metric = metric
+                best_local_model = sim_result["model"]
     
         avg_metric = float(np.mean(sim_metrics)) if sim_metrics else -np.inf
         std_metric = float(np.std(sim_metrics)) if sim_metrics else 0.0
@@ -585,17 +749,18 @@ def _train_single_model(
             )
 
     # ---------------------------------------------------------------------
-    # Execution: Parallel vs Sequential
+    # Execution: Configurations vs Simulations vs Sequential
     # ---------------------------------------------------------------------
     if parallelize_configs and len(resolved_configurations) > 1:
         logger.info(
             f"Parallel search active | "
-            f"configs={len(resolved_configurations)} | jobs={parallel_jobs}"
+            f"configs={len(resolved_configurations)} | jobs={config_jobs} | "
+            f"backend={execution['backend']}"
         )
 
         from joblib import Parallel, delayed
 
-        results = Parallel(n_jobs=parallel_jobs, prefer="processes")(
+        results = Parallel(n_jobs=config_jobs, prefer=joblib_prefer)(
             delayed(_evaluate_single_configuration)(idx_conf, raw_params)
             for idx_conf, raw_params in enumerate(resolved_configurations)
         )
@@ -607,7 +772,7 @@ def _train_single_model(
 
     else:
         logger.info(
-            f"Sequential mode active. "
+            f"Execution mode '{execution_mode}' active. "
             f"Evaluating {len(resolved_configurations)} configurations..."
         )
 

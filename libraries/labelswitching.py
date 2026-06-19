@@ -1,4 +1,5 @@
 import numpy as np
+import logging
 import torch
 import torch.nn as nn
 
@@ -23,6 +24,7 @@ from libraries.optimizers import (weighted_mse_loss,
 TORCH_DTYPE = torch.float32
 NUMPY_DTYPE = np.float32
 eps=np.finfo(float).eps
+logger = logging.getLogger(__name__)
 
 def label_switching(y, alphasw=0.0, betasw=0.0, w=None, weight_mode="original", seed=None):
     """
@@ -181,7 +183,8 @@ class LSEnsemble(nn.Module):
         base_learner_configs=None,
         calibration_method=None,
         ls_weight_mode="original",
-        dtype=TORCH_DTYPE
+        dtype=TORCH_DTYPE,
+        device=None
     ):
         """
         Initialize the Label Switching Ensemble (LSEnsemble) model.
@@ -218,35 +221,20 @@ class LSEnsemble(nn.Module):
             Switching factor from minority to majority class.
 
         QC : float or None, optional
-            Multiplicative correction applied to the nominal Bayes decision
-            cost ratio.
-        
-            The nominal Bayes cost ratio is derived from class_cost as:
-        
-                QC_bayes = (C10 - C00) / (C01 - C11)
-        
+            Bayes decision cost ratio used in the final decision threshold.
+
+            If provided, this value is used directly.
+
+            If None, it is derived from class_cost as:
+
+                QC = (C10 - C00) / (C01 - C11)
+
             with:
             - C10 = negative_class_cost  (false positive cost)
             - C00 = 0.0                  (true negative cost)
             - C01 = positive_class_cost  (false negative cost)
             - C11 = 0.0                  (true positive cost)
-        
-            If QC is None, no additional correction is applied:
-        
-                QC_multiplier = 1.0
-                QC_effective = QC_bayes
-        
-            If QC is provided, it is interpreted as a positive multiplicative
-            correction factor:
-        
-                QC_multiplier = QC
-                QC_effective = QC_multiplier * QC_bayes
-        
-            The value used in the final decision threshold is QC_effective,
-            stored internally as self.QC. Therefore, the input parameter QC
-            should not be interpreted as the final Bayes cost ratio unless
-            class_cost = [1.0, 1.0].
-            
+
         Q_RB_C : float, optional
             Classification-oriented rebalancing cost factor.
 
@@ -339,6 +327,7 @@ class LSEnsemble(nn.Module):
         super(LSEnsemble, self).__init__()
 
         self.dtype = dtype
+        self.device = self._resolve_device(device)
 
         self.ls_weight_mode = ls_weight_mode
         if self.ls_weight_mode not in {"original", "switched"}:
@@ -389,6 +378,9 @@ class LSEnsemble(nn.Module):
         self.QC = self.QC_multiplier * self.bayes_cost_ratio
 
         self.base_learner = base_learner
+        self.base_learner_uses_torch = self.base_learner in {"AMLP", "DAMLP", "LogReg"}
+        logger.info("LSEnsemble device resolved: %s", self.device)
+        logger.info("Base learner uses torch: %s", self.base_learner_uses_torch)
 
         # Structured base-learner configuration. This is expected to come from
         # params.base_learner_configs in the YAML, so src/training.py can remain
@@ -449,6 +441,7 @@ class LSEnsemble(nn.Module):
         # Initialize experts immediately if input_size is known.
         if input_size is not None:
             self.initialize_experts(input_size)
+            self.to(self.device)
 
     def _resolve_base_learner_params(self):
         """
@@ -514,6 +507,42 @@ class LSEnsemble(nn.Module):
         selected_params.update(flat_params)
 
         return selected_params
+
+    def _resolve_device(self, device):
+        """
+        Resolve the Torch device used by neural experts.
+
+        Parameters
+        ----------
+        device : str, torch.device or None
+            Requested device. Use "auto" to select CUDA when available.
+
+        Returns
+        -------
+        torch.device
+            Device selected for this ensemble.
+        """
+        if device is None:
+            return torch.device("cpu")
+
+        if isinstance(device, str):
+            device_name = device.strip().lower()
+            if device_name == "auto":
+                return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            if device_name.startswith("cuda") and not torch.cuda.is_available():
+                logger.warning(
+                    "LSEnsemble requested %s but CUDA is not available. Falling back to CPU.",
+                    device_name
+                )
+                return torch.device("cpu")
+            if device_name == "mps":
+                logger.warning(
+                    "LSEnsemble received device='mps'. MPS is not enabled for this workflow; falling back to CPU."
+                )
+                return torch.device("cpu")
+            return torch.device(device_name)
+
+        return torch.device(device)
 
     def initialize_experts(self, input_size):
         """
@@ -653,6 +682,8 @@ class LSEnsemble(nn.Module):
                 AsymmetricMLP(**expert_kwargs)
                 for _ in range(self.num_experts)
             ])
+
+        self.to(self.device)
             
     def generate_experts_data(self, x, y, w=None, Q_RB_S=1, RB_each_expert=True):
         """
@@ -930,7 +961,18 @@ class LSEnsemble(nn.Module):
                 * expert.w.to(w_train.device, dtype=self.dtype)
             )
     
-        if self.base_learner in ['AMLP', 'DAMLP', 'Parzen', 'CalibratedBooster', 'LogReg']:
+        if self.base_learner in ['AMLP', 'DAMLP', 'LogReg']:
+            for i, expert in enumerate(self.experts):
+                # Keep Torch experts on their configured device.
+                # Avoid NumPy round-trips, which would force CPU copies and
+                # remove most of the benefit of CUDA/minibatch training.
+                expert.fit(
+                    expert.X.to(device=self.device, dtype=self.dtype),
+                    expert.y.to(device=self.device, dtype=self.dtype),
+                    weights[:, i].to(device=self.device, dtype=self.dtype)
+                )
+
+        elif self.base_learner in ['Parzen', 'CalibratedBooster']:
             for i, expert in enumerate(self.experts):
                 x_np = expert.X.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
                 y_np = expert.y.detach().cpu().numpy().astype(NUMPY_DTYPE, copy=False)
