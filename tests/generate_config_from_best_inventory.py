@@ -3,11 +3,17 @@
 import argparse
 import copy
 import csv
+import io
 import re
 import shutil
 from pathlib import Path
 
 import yaml
+
+try:
+    from ruamel.yaml import YAML
+except ModuleNotFoundError:
+    YAML = None
 
 
 FAMILIES = ["RF", "LGBM", "XGBoost", "LR", "LSEnsemble"]
@@ -149,6 +155,20 @@ def find_template_model(template_data, family):
         if family == "LSEnsemble" and "LSEnsemble" in name:
             return model
     raise SystemExit(f"Template model not found for family: {family}")
+
+
+def require_ruamel():
+    """Return a configured ruamel YAML instance or stop with a clear message."""
+    if YAML is None:
+        raise SystemExit(
+            "ruamel.yaml is required to preserve template comments. "
+            "Install project requirements or run: pip install ruamel.yaml"
+        )
+    yaml_rt = YAML()
+    yaml_rt.preserve_quotes = True
+    yaml_rt.indent(mapping=2, sequence=4, offset=2)
+    yaml_rt.width = 120
+    return yaml_rt
 
 
 def extract_best_config_from_comment(comment):
@@ -356,6 +376,79 @@ def build_lse_model(row, template_model, problem, feature_set, label_mode, cost_
     }
 
 
+def deep_update(target, updates):
+    """Recursively update a ruamel/Python mapping without replacing whole sections."""
+    for key, value in updates.items():
+        if isinstance(value, dict):
+            existing = target.setdefault(key, {})
+            if isinstance(existing, dict):
+                deep_update(existing, value)
+            else:
+                target[key] = copy.deepcopy(value)
+        else:
+            target[key] = copy.deepcopy(value)
+
+
+def update_model_block_in_place(model, generated_model):
+    """Update one template model block while preserving comments where possible."""
+    model["name"] = generated_model["name"]
+    model["enabled"] = generated_model.get("enabled", True)
+    model["class"] = generated_model.get("class")
+
+    params = model.setdefault("params", {})
+    generated_params = generated_model.get("params") or {}
+    deep_update(params, generated_params)
+
+    dynamic = model.setdefault("dynamic_params", {})
+    generated_dynamic = generated_model.get("dynamic_params") or {}
+    deep_update(dynamic, generated_dynamic)
+
+
+def find_model_index(models, family):
+    """Find a representative model index in the template model list."""
+    for idx, model in enumerate(models):
+        name = str(model.get("name", ""))
+        cls = str(model.get("class", ""))
+        if family == "RF" and ("RandomForest" in name or "RandomForest" in cls):
+            return idx
+        if family == "LGBM" and ("LGBM" in name or "LGBM" in cls or "lightgbm" in cls):
+            return idx
+        if family == "XGBoost" and ("XGB" in name or "XGB" in cls or "xgboost" in cls):
+            return idx
+        if family == "LR" and ("LogisticRegression" in name or "LogisticRegression" in cls):
+            return idx
+        if family == "LSEnsemble" and "LSEnsemble" in name:
+            return idx
+    raise SystemExit(f"Template model not found for family: {family}")
+
+
+def update_models_in_place(generated, template_data, indexed, problem, feature_set, label_mode, cost_mode, inventory):
+    """Update template model blocks in place and keep auxiliary models disabled."""
+    models = generated.setdefault("training", {}).setdefault("models", [])
+    comments = {}
+
+    for model in models:
+        model["enabled"] = False
+
+    for family in FAMILIES:
+        row = indexed.get(family)
+        if not row:
+            print(f"WARNING: no inventory row for family {family}")
+            continue
+        idx = find_model_index(models, family)
+        template_model = find_template_model(template_data, family)
+        if family == "LSEnsemble":
+            generated_model = build_lse_model(row, template_model, problem, feature_set, label_mode, cost_mode)
+        else:
+            generated_model = build_classic_model(row, template_model, family, problem, feature_set, label_mode, cost_mode)
+        update_model_block_in_place(models[idx], generated_model)
+        comments[generated_model["name"]] = model_comment(
+            row, family, problem, feature_set, label_mode, cost_mode, inventory
+        )
+
+    return comments
+
+
 def lse_comment_details(row):
     """Build extractor-friendly LSEnsemble configuration comments."""
     lines = [
@@ -440,15 +533,29 @@ def model_comment(row, family, problem, feature_set, label_mode, cost_mode, inve
     return "\n".join(lines)
 
 
+def reindent_comment(comment, indent):
+    """Move a generated model comment to the list indentation used by ruamel."""
+    lines = []
+    for line in comment.splitlines():
+        if line.startswith("  #"):
+            lines.append(indent + line[2:])
+        else:
+            lines.append(indent + line.lstrip())
+    return "\n".join(lines)
+
+
 def insert_model_comments(yaml_text, comments_by_name):
     """Insert comments immediately before generated model blocks."""
     lines = []
     for line in yaml_text.splitlines():
-        match = re.match(r"^  - name: (.+)$", line)
+        match = re.match(r"^(\s*)- name: (.+)$", line)
         if match:
-            name = str(parse_value(match.group(1)))
+            indent = match.group(1)
+            name = str(parse_value(match.group(2)))
             if name in comments_by_name:
-                lines.append(comments_by_name[name])
+                while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith("#")):
+                    lines.pop()
+                lines.append(reindent_comment(comments_by_name[name], indent))
         lines.append(line)
     return "\n".join(lines) + "\n"
 
@@ -481,10 +588,11 @@ if missing:
     raise SystemExit("Missing required arguments: " + ", ".join("--" + item.replace("_", "-") for item in missing))
 
 feature_set = normalize_feature_set(args.feature_set)
-with Path(args.template).open("r", encoding="utf-8") as handle:
-    generated = yaml.safe_load(handle)
+yaml_rt = require_ruamel()
 with Path(args.template).open("r", encoding="utf-8") as handle:
     template_data = yaml.safe_load(handle)
+with Path(args.template).open("r", encoding="utf-8") as handle:
+    generated = yaml_rt.load(handle)
 
 rows = load_inventory(args.inventory, args.problem, feature_set, args.label_mode, args.cost_mode)
 indexed = row_by_family(rows)
@@ -492,29 +600,25 @@ if not indexed:
     raise SystemExit("No inventory rows found for requested combination.")
 
 set_global_metadata(generated, args.problem, feature_set, args.cost_mode)
-models = []
-comments = {}
-for family in FAMILIES:
-    row = indexed.get(family)
-    if not row:
-        print(f"WARNING: no inventory row for family {family}")
-        continue
-    template_model = find_template_model(template_data, family)
-    if family == "LSEnsemble":
-        model = build_lse_model(row, template_model, args.problem, feature_set, args.label_mode, args.cost_mode)
-    else:
-        model = build_classic_model(row, template_model, family, args.problem, feature_set, args.label_mode, args.cost_mode)
-    models.append(model)
-    comments[model["name"]] = model_comment(row, family, args.problem, feature_set, args.label_mode, args.cost_mode, args.inventory)
-
-generated.setdefault("training", {})["models"] = models
+comments = update_models_in_place(
+    generated,
+    template_data,
+    indexed,
+    args.problem,
+    feature_set,
+    args.label_mode,
+    args.cost_mode,
+    args.inventory,
+)
 output_dir = Path(args.output_dir)
 output_dir.mkdir(parents=True, exist_ok=True)
 output_path = output_dir / experiment_filename(args.problem, feature_set, args.label_mode, args.cost_mode)
 if output_path.exists() and not args.overwrite:
     raise SystemExit(f"Output already exists: {output_path}. Use --overwrite to replace it.")
 
-yaml_text = yaml.safe_dump(generated, sort_keys=False, allow_unicode=True, width=120)
+stream = io.StringIO()
+yaml_rt.dump(generated, stream)
+yaml_text = stream.getvalue()
 yaml_text = insert_model_comments(yaml_text, comments)
 output_path.write_text(yaml_text, encoding="utf-8")
 print(f"Generated YAML: {output_path}")

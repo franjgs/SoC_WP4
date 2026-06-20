@@ -201,6 +201,7 @@ pytz==2025.2
 pyuca==1.2
 pyvis==0.3.2
 PyYAML==6.0.2
+ruamel.yaml==0.18.16
 pyzmq==26.4.0
 QDarkStyle==3.2.3
 qstylizer==0.2.4
