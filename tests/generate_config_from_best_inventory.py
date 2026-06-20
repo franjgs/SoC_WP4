@@ -12,8 +12,11 @@ import yaml
 
 try:
     from ruamel.yaml import YAML
+    from ruamel.yaml.comments import CommentedMap, CommentedSeq
 except ModuleNotFoundError:
     YAML = None
+    CommentedMap = None
+    CommentedSeq = None
 
 
 FAMILIES = ["RF", "LGBM", "XGBoost", "LR", "LSEnsemble"]
@@ -98,6 +101,28 @@ def singleton(value):
     return [value]
 
 
+def clean_yaml_node(value):
+    """Create a fresh ruamel node without inherited comments."""
+    if isinstance(value, dict):
+        node = CommentedMap()
+        for key, item in value.items():
+            node[key] = clean_yaml_node(item)
+        return node
+    if isinstance(value, list):
+        node = CommentedSeq()
+        for item in value:
+            node.append(clean_yaml_node(item))
+        return node
+    return copy.deepcopy(value)
+
+
+def clean_singleton(value):
+    """Create a fresh single-item sequence for dynamic parameters."""
+    node = CommentedSeq()
+    node.append(clean_yaml_node(value))
+    return node
+
+
 def load_inventory(path, problem, feature_set, label_mode, cost_mode):
     """Load inventory rows for one experiment combination."""
     rows = []
@@ -164,10 +189,16 @@ def require_ruamel():
             "ruamel.yaml is required to preserve template comments. "
             "Install project requirements or run: pip install ruamel.yaml"
         )
+
+    def represent_none(representer, data):
+        """Render None explicitly as null, including inside sequences."""
+        return representer.represent_scalar("tag:yaml.org,2002:null", "null")
+
     yaml_rt = YAML()
     yaml_rt.preserve_quotes = True
     yaml_rt.indent(mapping=2, sequence=4, offset=2)
     yaml_rt.width = 120
+    yaml_rt.representer.add_representer(type(None), represent_none)
     return yaml_rt
 
 
@@ -233,10 +264,11 @@ def experiment_filename(problem, feature_set, label_mode, cost_mode):
     return f"config_{problem}_{feature}_{label_mode}{suffix}.yaml"
 
 
-def set_global_metadata(data, problem, feature_set, cost_mode):
+def set_global_metadata(data, problem, feature_set, label_mode, cost_mode):
     """Update global YAML metadata for the generated experiment."""
     data.setdefault("data", {})["labels"] = [problem]
     preprocessing = data.setdefault("preprocessing", {})
+    uniform = preprocessing.setdefault("uniform", {})
     feature_selection = preprocessing.setdefault("feature_selection", {})
     contextual = preprocessing.setdefault("contextual", {})
     normalized = normalize_feature_set(feature_set)
@@ -244,18 +276,19 @@ def set_global_metadata(data, problem, feature_set, cost_mode):
     feature_selection["alarm_features"] = "A" in normalized
     feature_selection["context_features"] = "C" in normalized
     contextual["enabled"] = "C" in normalized
+    uniform["enabled"] = label_mode == "std"
 
     training = data.setdefault("training", {})
-    costs = training.setdefault("cost", {})
+    costs = CommentedMap()
+    costs["escalada"] = CommentedMap({"neg": 1, "pos": 1})
+    costs["reportado"] = CommentedMap({"neg": 1, "pos": 1})
     if cost_mode == "symmetric":
-        costs["escalada"] = {"neg": 1, "pos": 1}
-        costs["reportado"] = {"neg": 1, "pos": 1}
+        costs[problem] = CommentedMap({"neg": 1, "pos": 1})
     elif problem == "escalada":
-        costs["escalada"] = {"neg": 1, "pos": 3}
-        costs.setdefault("reportado", {"neg": 1, "pos": 1})
+        costs["escalada"] = CommentedMap({"neg": 1, "pos": 3})
     elif problem == "reportado":
-        costs["reportado"] = {"neg": 2, "pos": 1}
-        costs.setdefault("escalada", {"neg": 1, "pos": 1})
+        costs["reportado"] = CommentedMap({"neg": 2, "pos": 1})
+    training["cost"] = costs
 
 
 def class_cost_for(problem, cost_mode):
@@ -351,8 +384,6 @@ def build_lse_model(row, template_model, problem, feature_set, label_mode, cost_
 
     params["base_learner"] = base_learner
     params["class_cost"] = class_cost_for(problem, cost_mode)
-    if not is_empty(row.get("lse_input_size")):
-        params["input_size"] = parse_value(row.get("lse_input_size"))
 
     dynamic_map = {
         "alpha": "lse_alpha",
@@ -389,19 +420,63 @@ def deep_update(target, updates):
             target[key] = copy.deepcopy(value)
 
 
-def update_model_block_in_place(model, generated_model):
-    """Update one template model block while preserving comments where possible."""
+def build_clean_dynamic_map(dynamic):
+    """Build a clean dynamic_params mapping with fresh one-value sequences."""
+    node = CommentedMap()
+    for key, value in dynamic.items():
+        if isinstance(value, list) and len(value) == 1:
+            node[key] = clean_singleton(value[0])
+        else:
+            node[key] = clean_yaml_node(value)
+    return node
+
+
+def build_lse_dynamic_map(dynamic):
+    """Build LSEnsemble dynamic_params with stable comments."""
+    return build_clean_dynamic_map(dynamic)
+
+
+def update_classic_model_block_in_place(model, generated_model):
+    """Update one classic model block using clean params and dynamic_params."""
+    model["name"] = generated_model["name"]
+    model["enabled"] = generated_model.get("enabled", True)
+    model["class"] = generated_model.get("class")
+    model["params"] = clean_yaml_node(generated_model.get("params") or {})
+    model["dynamic_params"] = build_clean_dynamic_map(generated_model.get("dynamic_params") or {})
+
+
+def update_lse_model_block_in_place(model, generated_model):
+    """Update LSEnsemble while preserving its documented template structure."""
     model["name"] = generated_model["name"]
     model["enabled"] = generated_model.get("enabled", True)
     model["class"] = generated_model.get("class")
 
-    params = model.setdefault("params", {})
     generated_params = generated_model.get("params") or {}
-    deep_update(params, generated_params)
+    params = model.setdefault("params", CommentedMap())
+    params["base_learner"] = generated_params.get("base_learner")
+    params["class_cost"] = clean_yaml_node(generated_params.get("class_cost"))
+    if "input_size" in params:
+        del params["input_size"]
 
-    dynamic = model.setdefault("dynamic_params", {})
-    generated_dynamic = generated_model.get("dynamic_params") or {}
-    deep_update(dynamic, generated_dynamic)
+    base_learner = generated_params.get("base_learner")
+    generated_configs = generated_params.get("base_learner_configs") or {}
+    configs = params.setdefault("base_learner_configs", CommentedMap())
+    if base_learner and base_learner in generated_configs:
+        generated_active = generated_configs.get(base_learner) or {}
+        active = configs.setdefault(base_learner, CommentedMap())
+        if base_learner == "CalibratedBooster":
+            for key in ("model_type", "task", "output_act"):
+                if key in generated_active:
+                    active[key] = clean_yaml_node(generated_active[key])
+            model_type = str(generated_active.get("model_type") or "")
+            model_configs = active.setdefault("model_configs", CommentedMap())
+            inner = (generated_active.get("model_configs") or {}).get(model_type)
+            if model_type and inner:
+                model_configs[model_type] = clean_yaml_node(inner)
+        else:
+            configs[base_learner] = clean_yaml_node(generated_active)
+
+    model["dynamic_params"] = build_lse_dynamic_map(generated_model.get("dynamic_params") or {})
 
 
 def find_model_index(models, family):
@@ -439,9 +514,10 @@ def update_models_in_place(generated, template_data, indexed, problem, feature_s
         template_model = find_template_model(template_data, family)
         if family == "LSEnsemble":
             generated_model = build_lse_model(row, template_model, problem, feature_set, label_mode, cost_mode)
+            update_lse_model_block_in_place(models[idx], generated_model)
         else:
             generated_model = build_classic_model(row, template_model, family, problem, feature_set, label_mode, cost_mode)
-        update_model_block_in_place(models[idx], generated_model)
+            update_classic_model_block_in_place(models[idx], generated_model)
         comments[generated_model["name"]] = model_comment(
             row, family, problem, feature_set, label_mode, cost_mode, inventory
         )
@@ -544,6 +620,20 @@ def reindent_comment(comment, indent):
     return "\n".join(lines)
 
 
+def collect_previous_comment_block(lines):
+    """Remove and return the contiguous comment block before a model item."""
+    block = []
+    while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith("#")):
+        block.append(lines.pop())
+    block.reverse()
+    return [line for line in block if line.strip()]
+
+
+def reindent_existing_comment(block, indent):
+    """Reindent an existing template comment block at model-list level."""
+    return "\n".join(indent + line.lstrip() for line in block)
+
+
 def insert_model_comments(yaml_text, comments_by_name):
     """Insert comments immediately before generated model blocks."""
     lines = []
@@ -553,11 +643,135 @@ def insert_model_comments(yaml_text, comments_by_name):
             indent = match.group(1)
             name = str(parse_value(match.group(2)))
             if name in comments_by_name:
-                while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith("#")):
-                    lines.pop()
+                collect_previous_comment_block(lines)
                 lines.append(reindent_comment(comments_by_name[name], indent))
+            else:
+                block = collect_previous_comment_block(lines)
+                if block:
+                    lines.append(reindent_existing_comment(block, indent))
         lines.append(line)
     return "\n".join(lines) + "\n"
+
+
+def normalize_lse_dynamic_comments(yaml_text):
+    """Place LSEnsemble dynamic parameter comments in stable positions."""
+    result = []
+    in_lse = False
+    in_dynamic = False
+    skip_dynamic_comments = False
+    inserted_alpha = False
+    inserted_cost = False
+    inserted_structure = False
+
+    for line in yaml_text.splitlines():
+        if re.match(r"^\s*- name: .*LSEnsemble_.*_generated", line):
+            in_lse = True
+            in_dynamic = False
+        elif in_lse and re.match(r"^\s*- name: ", line):
+            in_lse = False
+            in_dynamic = False
+
+        if in_lse and re.match(r"^      dynamic_params:\s*$", line):
+            in_dynamic = True
+            skip_dynamic_comments = True
+            result.append(line)
+            continue
+
+        if in_dynamic:
+            if re.match(r"^\s*$", line) or re.match(r"^\s*#", line):
+                if skip_dynamic_comments:
+                    continue
+            if re.match(r"^        alpha:\s*", line) and not inserted_alpha:
+                result.extend([
+                    "        # Asymmetric switching parameters.",
+                    "        #",
+                    "        # alpha: majority -> minority switching factor.",
+                    "        # beta : minority -> majority switching factor.",
+                ])
+                inserted_alpha = True
+                skip_dynamic_comments = False
+            elif re.match(r"^        Q_C:\s*", line) and not inserted_cost:
+                result.extend([
+                    "",
+                    "        # Cost and rebalancing factors.",
+                    "        #",
+                    "        # Q_C    : Bayes decision cost ratio QC = (C10 - C00) / (C01 - C11).",
+                    "        # Q_RB_S : neutral / population rebalancing factor.",
+                    "        # Q_RB_C : classification-oriented rebalancing factor.",
+                ])
+                inserted_cost = True
+                skip_dynamic_comments = False
+            elif re.match(r"^        num_experts:\s*", line) and not inserted_structure:
+                result.extend([
+                    "",
+                    "        # Ensemble structure.",
+                ])
+                inserted_structure = True
+                skip_dynamic_comments = False
+            elif re.match(r"^ {0,6}\S", line) and not re.match(r"^        ", line):
+                in_dynamic = False
+
+        result.append(line)
+
+    return "\n".join(result) + "\n"
+
+
+def normalize_calibrated_model_config_comments(yaml_text):
+    """Ensure CalibratedBooster inner-model separators stay before their keys."""
+    result = []
+    headers = {
+        "xgb": [
+            "                # ----------------------------------------------------------",
+            "                # XGBoost configuration",
+            "                # ----------------------------------------------------------",
+        ],
+        "rf": [
+            "                # ----------------------------------------------------------",
+            "                # Random Forest configuration",
+            "                # ----------------------------------------------------------",
+        ],
+        "logreg": [
+            "                # ----------------------------------------------------------",
+            "                # Logistic Regression configuration inside CalibratedBooster",
+            "                # ----------------------------------------------------------",
+        ],
+    }
+
+    for line in yaml_text.splitlines():
+        key_match = re.match(r"^              (xgb|rf|logreg):\s*$", line)
+        if key_match:
+            key = key_match.group(1)
+            recent = "\n".join(result[-4:])
+            if key == "xgb" and "XGBoost configuration" not in recent:
+                result.extend(headers[key])
+            elif key == "rf" and "Random Forest configuration" not in recent:
+                result.extend(headers[key])
+            elif key == "logreg" and "Logistic Regression configuration" not in recent:
+                result.extend(headers[key])
+        result.append(line)
+
+    return "\n".join(result) + "\n"
+
+
+def normalize_lse_general_comments(yaml_text):
+    """Align top-level LSEnsemble comments with params instead of nesting them."""
+    result = []
+    in_lse_header = False
+
+    for line in yaml_text.splitlines():
+        if re.match(r"^\s*- name: .*LSEnsemble_.*_generated", line):
+            in_lse_header = True
+        elif in_lse_header and re.match(r"^      params:\s*$", line):
+            in_lse_header = False
+        elif in_lse_header and re.match(r"^\s*- name: ", line):
+            in_lse_header = False
+
+        if in_lse_header and re.match(r"^        #", line):
+            result.append("      " + line.lstrip())
+        else:
+            result.append(line)
+
+    return "\n".join(result) + "\n"
 
 
 parser = argparse.ArgumentParser(
@@ -599,7 +813,7 @@ indexed = row_by_family(rows)
 if not indexed:
     raise SystemExit("No inventory rows found for requested combination.")
 
-set_global_metadata(generated, args.problem, feature_set, args.cost_mode)
+set_global_metadata(generated, args.problem, feature_set, args.label_mode, args.cost_mode)
 comments = update_models_in_place(
     generated,
     template_data,
@@ -620,5 +834,8 @@ stream = io.StringIO()
 yaml_rt.dump(generated, stream)
 yaml_text = stream.getvalue()
 yaml_text = insert_model_comments(yaml_text, comments)
+yaml_text = normalize_lse_dynamic_comments(yaml_text)
+yaml_text = normalize_calibrated_model_config_comments(yaml_text)
+yaml_text = normalize_lse_general_comments(yaml_text)
 output_path.write_text(yaml_text, encoding="utf-8")
 print(f"Generated YAML: {output_path}")

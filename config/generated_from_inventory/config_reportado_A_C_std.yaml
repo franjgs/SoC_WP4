@@ -23,7 +23,7 @@ preprocessing:
   drop_titulo: ["lucia", "cert-eu"]
   projects_drop: ["insta", "onodajunjiro", "savonlinna", "savonlinna_pre"]
   uniform:
-    enabled: false # true # 
+    enabled: true  # true # 
     mode: "dynamic"
     weight_positive: 1
 
@@ -209,8 +209,8 @@ training:
     mkl_num_threads: 1
     openblas_num_threads: 1
     numexpr_num_threads: 1
-    sklearn_n_jobs:
-    tree_n_jobs:
+    sklearn_n_jobs: null
+    tree_n_jobs: null
     set_environment_threads: true
     log_cuda_memory: false
 
@@ -232,23 +232,19 @@ training:
   #   models between workers. In simus mode, worker models are not reused.
   #   Set false only if you know the estimator is safe to reuse from worker results.
   execution:
-    mode: configs
-    parallelize_configs: true
-    config_jobs: 4
+    mode: sequential # configs
+    parallelize_configs: false # true
+    config_jobs: 1 # 4
     parallelize_simus: false
     sim_jobs: 1
     backend: processes
-    force_final_refit_parallel: true
+    force_final_refit_parallel: false # true
 
   cost:
-    escalada:                    # External class-cost ratio for label "escalada"; used in benefit computation and, if enabled, in sample_weight/internal weighting
+    escalada:
       neg: 1
       pos: 1
-    reportado:                   # External class-cost ratio for label "reportado"; same interpretation as above
-
-  # -------------------------------------------------------------------------
-  # Modo de entrenamiento
-  # -------------------------------------------------------------------------
+    reportado:
       neg: 1
       pos: 1
   feature_mode: "global"        # "global" → modelo único con todas las columnas
@@ -318,40 +314,16 @@ training:
       class: "sklearn.ensemble.RandomForestClassifier"
       params:
         n_jobs: 1
-        class_weight:
+        class_weight: null
         random_state: 42
-        criterion: 'gini'
+        criterion: gini
       dynamic_params:
-        n_estimators:          # [25, 40, 50, 60, 75]
+        n_estimators:
           - 200
-        max_depth:         # [2, 3, 4]
-          - 
-        max_leaf_nodes:         # [3, 4, 5, 6]
-
-
-      # ------------------------------------------------------------------
-      # LightGBM - Escalada / A / orig
-      # Resultado actual:
-      # BA=0.71818, pD=0.6250, pFA=0.1886
-      #
-      # Configuración actual:
-      # boosting_type: gbdt
-      # n_estimators: 100
-      # learning_rate: 0.075
-      # max_depth: 2
-      # num_leaves: 3
-      # min_child_samples: 30
-      # is_unbalance: true
-      #
-      # Referencia tabla LightGBM / A / orig:
-      # BA=0.6992, pD=0.7500, pFA=0.3516
-      #
-      # Comentario:
-      # Mejora la referencia de la tabla en BA y reduce mucho la falsa alarma,
-      # aunque con menor detección. Se acepta como punto operativo más
-      # conservador que la tabla para LightGBM / A / orig.
-      # ------------------------------------------------------------------
-          - 
+        max_depth:
+          - null
+        max_leaf_nodes:
+          - null
         min_samples_leaf:
           - 2
     # ------------------------------------------------------------------
@@ -369,7 +341,7 @@ training:
       enabled: true
       class: "lightgbm.LGBMClassifier"
       params:
-        boosting_type: "gbdt"
+        boosting_type: gbdt
         force_col_wise: true
         verbosity: -1
         random_state: 42
@@ -381,10 +353,10 @@ training:
           - 250
         learning_rate:
           - 0.1
-        max_depth:
-          - -1
         num_leaves:
           - 51
+        max_depth:
+          - -1
         min_child_samples:
           - 30
     # ------------------------------------------------------------------
@@ -403,12 +375,12 @@ training:
       class: "sklearn.linear_model.LogisticRegression"
       params:
         random_state: 42
-        class_weight: "balanced"
+        class_weight: balanced
         max_iter: 3000
         tol: 0.0001
         n_jobs: 1
-        solver: "lbfgs"
-        penalty: "l2"
+        solver: lbfgs
+        penalty: l2
       dynamic_params:
         C:
           - 20
@@ -427,32 +399,32 @@ training:
       enabled: true
       class: "xgboost.XGBClassifier"
       params:
-        eval_metric: "logloss"
+        eval_metric: logloss
         random_state: 42
         n_jobs: 1
-        tree_method: "hist"
-        booster: "gbtree"
-        scale_pos_weight: "auto"
+        tree_method: hist
+        booster: gbtree
+        scale_pos_weight: auto
         colsample_bytree: 1.0
         subsample: 0.9
       dynamic_params:
+        grow_policy:
+          - lossguide
         n_estimators:
           - 250
         learning_rate:
           - 0.1
         max_depth:
           - 0
+        max_leaves:
+          - 51
         min_child_weight:
           - 2
         gamma:
           - 0
-        grow_policy:
-          - lossguide
-        max_leaves:
-          - 51
-      # ------------------------------------------------------------------
-      # 5. MLPBayesBinW - 
-      # ------------------------------------------------------------------          
+    # ------------------------------------------------------------------
+    # 5. MLPBayesBinW - 
+    # ------------------------------------------------------------------          
     - name: "MLPBayesBinW"
       enabled: false
       class: "libraries.mlpbayesian2.MLPBayesBinW"
@@ -518,12 +490,12 @@ training:
     # Selection metric: BA
     # ------------------------------------------------------------------
     - name: "LSEnsemble_reportado_A_C_std_generated"
-      enabled: true
+      enabled: false
       class: libraries.labelswitching.LSEnsemble
 
-        # ------------------------------------------------------------------
-        # General LSEnsemble configuration
-        # ------------------------------------------------------------------
+      # ------------------------------------------------------------------
+      # General LSEnsemble configuration
+      # ------------------------------------------------------------------
       params:
           # Base learner used as expert inside the Label Switching Ensemble.
           # Options: AMLP, DAMLP, LogReg, Parzen, CalibratedBooster.
@@ -541,7 +513,7 @@ training:
           # Recommended:
           #   - regression     : isotonic
           #   - classification : sigmoid or isotonic
-        calibration_method:        # sigmoid # isotonic # 
+        calibration_method: null   # sigmoid # isotonic # 
         device: auto
 
           # ----------------------------------------------------------------
@@ -632,7 +604,7 @@ training:
 
               # Learning rate for minibatch-only training.
               # If null, the optimizer default is used.
-            learning_rate:
+            learning_rate: null
 
               # Weight decay for minibatch-only training.
             weight_decay: 0.0
@@ -685,8 +657,7 @@ training:
           DAMLP:
               # Hidden architecture for the deep asymmetric MLP.
             hidden_size: 30
-            hidden_layer_sizes:
-              - 30
+            hidden_layer_sizes: [30]
 
               # Hidden activation and output compression.
             activation_fn: tanh
@@ -802,29 +773,20 @@ training:
                 # ----------------------------------------------------------
               lgbm:
                 boosting_type: gbdt
-                n_jobs: 1
-                force_col_wise: true
-                verbosity: -1
-
-                  # Tree structure.
-                num_leaves: 51
-                max_depth: -1
-                  # subsample: 0.8
-                min_child_samples: 30
                 colsample_bytree: 1.0
-
-                  # Learning.
-                learning_rate: 0.1
-                n_estimators: 250
-
-                  # Native LightGBM imbalance handling.
-                  # Use this instead of scale_pos_weight for LGBM in this project.
+                force_col_wise: true
                 is_unbalance: true
-
+                learning_rate: 0.1
+                max_depth: -1
+                min_child_samples: 30
+                n_estimators: 250
+                n_jobs: 1
+                num_leaves: 51
+                random_state: 42
+                verbosity: -1
                 # ----------------------------------------------------------
                 # XGBoost configuration
                 # ----------------------------------------------------------
-                random_state: 42
               xgb:
                 eval_metric: logloss
                 random_state: 42
@@ -835,27 +797,24 @@ training:
                   # Native XGBoost imbalance handling.
                   # "auto" should be resolved at runtime as:
                   # scale_pos_weight = n_negative / n_positive.
-                scale_pos_weight: auto # "auto"
+                scale_pos_weight: 1   # "auto"
 
-                n_estimators: 250
+                n_estimators: 30
                 learning_rate: 0.1
-                max_depth: 0
-                subsample: 0.9
-                colsample_bytree: 1
+                max_depth: 2
+                subsample: 1.0
+                colsample_bytree: 0.8
 
                 # ----------------------------------------------------------
                 # Random Forest configuration
                 # ----------------------------------------------------------
-                gamma: 0
-                grow_policy: lossguide
-                min_child_weight: 2
               rf:
                 n_jobs: 1
                 random_state: 42
                 criterion: gini
-                n_estimators: 100
-                max_depth:
-                max_leaf_nodes:
+                n_estimators: 50
+                max_depth: 3
+                max_leaf_nodes: 4
 
                 # ----------------------------------------------------------
                 # Logistic Regression configuration inside CalibratedBooster
@@ -866,9 +825,9 @@ training:
                 max_iter: 3000
                 tol: 0.0001
                 n_jobs: 1
-                solver: liblinear
+                solver: lbfgs
                 penalty: l2
-                C: 2.0
+                C: 0.0013
 
         # ------------------------------------------------------------------
         # Label Switching Ensemble optimization flags
@@ -880,7 +839,6 @@ training:
         class_cost:
           - 1.0
           - 1.0
-        input_size: 1036
       LSE_optimization:
         SW: true
         QC: true
@@ -891,27 +849,27 @@ training:
         # Global dynamic parameters of the Label Switching Ensemble
         # ------------------------------------------------------------------
       dynamic_params:
-          # Asymmetric switching parameters.
-          #
-          # alpha: majority → minority switching factor.
-          # beta : minority → majority switching factor.
-        alpha:                                           # ['auto', 5]
+        # Asymmetric switching parameters.
+        #
+        # alpha: majority -> minority switching factor.
+        # beta : minority -> majority switching factor.
+        alpha:
           - 0.0
         beta:
           - 0.01
 
-          # Cost and rebalancing factors.
-          #
-          # Q_C    : Bayes decision cost ratio QC = (C10 - C00) / (C01 - C11).
-          # Q_RB_S : neutral / population rebalancing factor.
-          # Q_RB_C : classification-oriented rebalancing factor.
-        Q_C:                            # [1, 0.5, 0.33333, 0.25]
+        # Cost and rebalancing factors.
+        #
+        # Q_C    : Bayes decision cost ratio QC = (C10 - C00) / (C01 - C11).
+        # Q_RB_S : neutral / population rebalancing factor.
+        # Q_RB_C : classification-oriented rebalancing factor.
+        Q_C:
           - 1.05
-        Q_RB_S:               # ['full'] # [1, 2, 4, 8]
+        Q_RB_S:
           - 1
-        Q_RB_C:               # ['auto', 5] # [1, 2, 4, 8]
+        Q_RB_C:
+          - 1
 
-          # Ensemble structure.
-          - 1
+        # Ensemble structure.
         num_experts:
           - 11
