@@ -172,6 +172,40 @@ training:
   #   resources.sklearn_n_jobs and resources.tree_n_jobs are injected only when
   #   the model YAML does not explicitly set n_jobs and the constructor accepts it.
   #   Explicit model n_jobs wins.
+  # -------------------------------------------------------------------------
+  # Minimal CPU sequential configuration
+  # -------------------------------------------------------------------------
+  # Use this profile when you want the historical/simple execution mode:
+  #
+  #   - Force CPU execution.
+  #   - Evaluate one hyperparameter configuration at a time.
+  #   - Run all n_simus repetitions sequentially inside each configuration.
+  #   - Do not use joblib parallelism.
+  #   - Do not inject global n_jobs into custom estimators.
+  #
+  # Minimal required settings:
+  #
+  #   resources.device: cpu
+  #   resources.sklearn_n_jobs: null
+  #   resources.tree_n_jobs: null
+  #   execution.mode: sequential
+  #   execution.parallelize_configs: false
+  #   execution.config_jobs: 1
+  #   execution.parallelize_simus: false
+  #   execution.sim_jobs: 1
+  #
+  # Equivalent execution pattern:
+  #
+  #   for each hyperparameter configuration:
+  #       for each simulation in n_simus:
+  #           fit model
+  #           predict
+  #           compute BayesBenefit, BA, pD and pFA
+  #
+  # This mode is recommended for debugging, reproducibility checks, and for
+  # comparing CPU vs CUDA behaviour without introducing parallel execution
+  # effects.
+
   resources:
     device: cpu
     allow_mps: false

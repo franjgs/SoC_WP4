@@ -379,8 +379,8 @@ class LSEnsemble(nn.Module):
 
         self.base_learner = base_learner
         self.base_learner_uses_torch = self.base_learner in {"AMLP", "DAMLP", "LogReg"}
-        logger.info("LSEnsemble device resolved: %s", self.device)
-        logger.info("Base learner uses torch: %s", self.base_learner_uses_torch)
+        logger.debug("LSEnsemble device resolved: %s", self.device)
+        logger.debug("Base learner uses torch: %s", self.base_learner_uses_torch)
 
         # Structured base-learner configuration. This is expected to come from
         # params.base_learner_configs in the YAML, so src/training.py can remain
