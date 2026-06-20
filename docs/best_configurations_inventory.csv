@@ -1,4 +1,4 @@
-source_yaml,model_block_name,problem,feature_set,label_mode,suffix,cost_mode,model_family,base_learner,lse_base_model,BayesBenefit,BA,pD,pFA,warning,reference_yaml,comment_block,lse_base_learner,lse_input_size,lse_alpha,lse_beta,lse_QC,lse_Q_RB_S,lse_Q_RB_C,lse_num_experts,problem_cost_neg,problem_cost_pos,problem_class_cost,baselearner_type,baselearner_model_type,baselearner_task,baselearner_output_act,calibrated_inner_model_name,calibrated_inner_activation_fn,calibrated_inner_booster,calibrated_inner_boosting_type,calibrated_inner_colsample_bytree,calibrated_inner_eval_metric,calibrated_inner_force_col_wise,calibrated_inner_gamma,calibrated_inner_grow_policy,calibrated_inner_hidden_size,calibrated_inner_is_unbalance,calibrated_inner_learning_rate,calibrated_inner_max_depth,calibrated_inner_max_leaves,calibrated_inner_min_child_samples,calibrated_inner_min_child_weight,calibrated_inner_n_epoch,calibrated_inner_n_estimators,calibrated_inner_n_jobs,calibrated_inner_num_leaves,calibrated_inner_optim,calibrated_inner_random_state,calibrated_inner_scale_pos_weight,calibrated_inner_subsample,calibrated_inner_tree_method
+source_yaml,model_block_name,problem,feature_set,label_mode,suffix,cost_mode,model_family,base_learner,lse_base_model,BayesBenefit,BA,pD,pFA,warning,reference_yaml,comment_block,lse_base_learner,lse_input_size,lse_alpha,lse_beta,lse_QC,lse_Q_RB_S,lse_Q_RB_C,lse_num_experts,problem_cost_neg,problem_cost_pos,problem_class_cost,baselearner_type,baselearner_model_type,baselearner_task,baselearner_output_act,calibrated_inner_model_name,amlp_hidden_size,amlp_activation_fn,amlp_output_act,amlp_drop_out,amlp_debug,amlp_optim,amlp_n_epoch,amlp_mode,amlp_n_batch,amlp_learning_rate,amlp_weight_decay,amlp_early_stopping,amlp_es_patience,amlp_es_tol,amlp_lbfgs_max_iter,amlp_lbfgs_max_eval,amlp_warm_start_optim,amlp_warm_start_n_epoch,amlp_warm_start_learning_rate,amlp_warm_start_weight_decay,amlp_warm_start_debug,baselearner_config_C,baselearner_config_activation_fn,baselearner_config_class_weight,baselearner_config_debug,baselearner_config_drop_out,baselearner_config_early_stopping,baselearner_config_es_patience,baselearner_config_es_tol,baselearner_config_eval_output_mode,baselearner_config_hidden_size,baselearner_config_lbfgs_max_eval,baselearner_config_lbfgs_max_iter,baselearner_config_learning_rate,baselearner_config_loss_fn,baselearner_config_mode,baselearner_config_model_configs_lgbm_boosting_type,baselearner_config_model_configs_lgbm_colsample_bytree,baselearner_config_model_configs_lgbm_force_col_wise,baselearner_config_model_configs_lgbm_is_unbalance,baselearner_config_model_configs_lgbm_learning_rate,baselearner_config_model_configs_lgbm_max_depth,baselearner_config_model_configs_lgbm_min_child_samples,baselearner_config_model_configs_lgbm_n_estimators,baselearner_config_model_configs_lgbm_n_jobs,baselearner_config_model_configs_lgbm_num_leaves,baselearner_config_model_configs_lgbm_random_state,baselearner_config_model_configs_lgbm_subsample,baselearner_config_model_configs_lgbm_verbosity,baselearner_config_model_configs_logreg_C,baselearner_config_model_configs_logreg_class_weight,baselearner_config_model_configs_logreg_max_iter,baselearner_config_model_configs_logreg_n_jobs,baselearner_config_model_configs_logreg_penalty,baselearner_config_model_configs_logreg_random_state,baselearner_config_model_configs_logreg_solver,baselearner_config_model_configs_logreg_tol,baselearner_config_model_configs_rf_criterion,baselearner_config_model_configs_rf_max_depth,baselearner_config_model_configs_rf_max_leaf_nodes,baselearner_config_model_configs_rf_n_estimators,baselearner_config_model_configs_rf_n_jobs,baselearner_config_model_configs_rf_random_state,baselearner_config_model_configs_xgb_booster,baselearner_config_model_configs_xgb_colsample_bytree,baselearner_config_model_configs_xgb_eval_metric,baselearner_config_model_configs_xgb_gamma,baselearner_config_model_configs_xgb_grow_policy,baselearner_config_model_configs_xgb_learning_rate,baselearner_config_model_configs_xgb_max_depth,baselearner_config_model_configs_xgb_max_leaves,baselearner_config_model_configs_xgb_min_child_weight,baselearner_config_model_configs_xgb_n_estimators,baselearner_config_model_configs_xgb_n_jobs,baselearner_config_model_configs_xgb_random_state,baselearner_config_model_configs_xgb_scale_pos_weight,baselearner_config_model_configs_xgb_subsample,baselearner_config_model_configs_xgb_tree_method,baselearner_config_model_type,baselearner_config_n_batch,baselearner_config_n_epoch,baselearner_config_optim,baselearner_config_output_act,baselearner_config_output_mode,baselearner_config_penalty,baselearner_config_random_state,baselearner_config_task,baselearner_config_train_output_mode,baselearner_config_warm_start_debug,baselearner_config_warm_start_learning_rate,baselearner_config_warm_start_n_epoch,baselearner_config_warm_start_optim,baselearner_config_warm_start_weight_decay,baselearner_config_weight_decay,calibrated_inner_activation_fn,calibrated_inner_booster,calibrated_inner_boosting_type,calibrated_inner_colsample_bytree,calibrated_inner_eval_metric,calibrated_inner_force_col_wise,calibrated_inner_gamma,calibrated_inner_grow_policy,calibrated_inner_hidden_size,calibrated_inner_is_unbalance,calibrated_inner_learning_rate,calibrated_inner_max_depth,calibrated_inner_max_leaves,calibrated_inner_min_child_samples,calibrated_inner_min_child_weight,calibrated_inner_n_epoch,calibrated_inner_n_estimators,calibrated_inner_n_jobs,calibrated_inner_num_leaves,calibrated_inner_optim,calibrated_inner_random_state,calibrated_inner_scale_pos_weight,calibrated_inner_subsample,calibrated_inner_tree_method
 config_escalada_A_C_orig.yaml,RandomForestClassifier_A_C_orig_pkl_Marce,escalada,A+C,orig,,symmetric,RF,,,,0.79894,0.7500,0.1521,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A+C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -19,7 +19,7 @@ El punto óptimo es muy localizado: pequeñas variaciones en
 n_estimators, max_depth o max_leaf_nodes degradan el modelo,
 especialmente reduciendo pD. Se congela esta configuración como
 resultado final RF para Escalada / A+C / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig.yaml,LGBMClassifier_A_C_orig_pkl_Marce,escalada,A+C,orig,,symmetric,LGBM,,,,0.74145,0.6750,0.1921,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A+C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -47,7 +47,7 @@ menor pD y mayor pFA. La zona explorada con árboles pequeños
 max_depth=2, num_leaves=3 y n_estimators en torno a 150 parece quedar
 anclada en pD=0.6500–0.6750. Se congela como configuración LightGBM
 reproducible para Escalada / A+C / orig, pero no reproduce la tabla.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig.yaml,LogisticRegression_A_C_orig_pkl_Marce,escalada,A+C,orig,,symmetric,LR,,,,0.76385,0.7250,0.1973,,false,"subsample: [null, 0.8, 0.7, 0.9] # [null]
 
 ------------------------------------------------------------------
@@ -78,7 +78,7 @@ parece explicarse sólo por el umbral de decisión.
 
 Se mantiene como configuración LogReg estándar y reproducible para
 Escalada / A+C / orig, sin fijar umbral optimizado a posteriori.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig.yaml,XGBClassifier_A_C_orig_pkl_Marce,escalada,A+C,orig,,symmetric,XGBoost,,,,0.77546,0.7000,0.1491,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A+C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -107,7 +107,7 @@ Respecto a la configuración heredada de A/orig:
 BA=0.73502, pD=0.6500, pFA=0.1800
 la nueva configuración mejora BA, mejora pD y reduce pFA.
 Se da por buena como configuración XGBoost para Escalada / A+C / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig.yaml,LSEnsemble_A_C_orig_pkl_Marce,escalada,A+C,orig,,symmetric,LSEnsemble,CalibratedBooster,rf,,0.79949,0.7500,0.1510,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(RF) - Escalada / A+C / orig
 Mejor resultado observado con pkl de Marce:
@@ -162,7 +162,7 @@ desplaza el punto hacia menor detección y no mejora BA.
 Se congela provisionalmente como configuración LSEnsemble/RF de baja
 falsa alarma para Escalada / A+C / orig, salvo que aparezca una
 realización posterior claramente superior.
-------------------------------------------------------------------",CalibratedBooster,1036,0,0,1.0,1,1,31,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,rf,regression,1,rf,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",CalibratedBooster,1036,0,0,1.0,1,1,31,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,rf,regression,1,rf,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,1.0,true,true,0.075,2,30,100,1,3,,,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,squared_error,6,8,75,1,42,gbtree,0.8,logloss,,,0.1,2,,,30,1,42,auto,1.0,hist,rf,,,,1,,,,regression,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig_coste.yaml,RandomForestClassifier_escalada_A_C_orig_coste_pkl_Marce,escalada,A+C,orig,coste,asymmetric,RF,,,0.76036,0.5457,0.9750,0.8835,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A+C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -205,7 +205,7 @@ no debe interpretarse como una réplica satisfactoria de la tabla.
 Para una réplica más fiel sería necesario explorar una zona menos
 agresiva, probablemente con class_weight=null o con otro control del
 punto operativo.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig_coste.yaml,LGBMClassifier_escalada_A_C_orig_coste_pkl_Marce,escalada,A+C,orig,coste,asymmetric,LGBM,,,0.78354,0.7421,0.8250,0.3408,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A+C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -250,7 +250,7 @@ Aunque el punto operativo no replica la misma relación pD/pFA de la
 tabla, el modelo se documenta atendiendo a la métrica principal de
 costes, BayesBenefit. Queda por debajo de la referencia de tabla, pero
 es el mejor LightGBM reproducible observado hasta ahora en este bloque.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig_coste.yaml,LogisticRegression_escalada_A_C_orig_coste_pkl_Marce,escalada,A+C,orig,coste,asymmetric,LR,,,0.81135,0.6977,0.9250,0.5296,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / A+C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -286,7 +286,7 @@ Frente al punto previo con solver=lbfgs:
 La mejora es muy pequeña, pero consistente con el criterio de selección
 BayesBenefit. Se fija solver=liblinear como configuración óptima observada
 para Logistic Regression en Escalada / A+C / orig / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig_coste.yaml,XGBClassifier_escalada_A_C_orig_coste_pkl_Marce,escalada,A+C,orig,coste,asymmetric,XGBoost,,,0.82727,0.7045,0.9500,0.5409,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A+C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -325,7 +325,7 @@ La mejora en BayesBenefit se debe exclusivamente a la reducción de pFA,
 sin pérdida de detección. Por tanto, se considera una réplica
 satisfactoria y se fija como configuración XGBoost final para
 Escalada / A+C / orig / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_orig_coste.yaml,LSEnsemble_escalada_A_C_orig_coste_pkl_Marce,escalada,A+C,orig,coste,asymmetric,LSEnsemble,LogReg,,0.82814,0.7063,0.9500,0.5374,,false,"------------------------------------------------------------------
 LSEnsemble + LogReg - Escalada / A+C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -431,7 +431,7 @@ La mejora frente a XGBoost clásico es pequeña, pero consistente con el
 criterio BayesBenefit: mantiene el mismo pD y reduce ligeramente pFA.
 Por tanto, se conserva como mejor configuración LSEnsemble observada
 para Escalada / A+C / orig / costes asimétricos.
-------------------------------------------------------------------",CalibratedBooster,1036,0,0,1.25,1,1,1,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,xgb,classification,0,xgb,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",LogReg,1036,0,0,1.25,1,1,1,1.0,3.0,"[1.0, 3.0]",LogReg,xgb,classification,0,xgb,,,,,,,,,,,,,,,,,,,,,,0.0013,,balanced,,,false,,,asymmetric_tanh,,400,300,,BCE_logit,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,1,lbfgs,1,asymmetric_tanh,l2,42,,logits,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std.yaml,RandomForestClassifier_A_C_std_Marce,escalada,A+C,std,,symmetric,RF,,,,0.83202,0.6842,0.0202,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A+C / std
 Mejor resultado reproducible con concatenación de PKL originales de Marce:
@@ -455,7 +455,7 @@ ajustando sólo criterion, n_estimators, max_depth y max_leaf_nodes.
 
 Esta configuración queda como punto RF conservador de baja falsa
 alarma para Escalada / A+C / std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std.yaml,LGBMClassifier_A_C_std_pkl_Marce,escalada,A+C,std,,symmetric,LGBM,,,,0.89934,0.8947,0.0960,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A+C / std
 Mejor resultado reproducible con concatenación de PKL originales de Marce:
@@ -486,7 +486,7 @@ A+C/std : BA=0.89934, pD=0.8947, pFA=0.0960
 La concatenación A+C construida desde los PKL originales de Marce
 mantiene prácticamente el mismo punto operativo que A/std, con una
 mejora mínima en BA y pFA.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std.yaml,LogisticRegression_A_C_std_pkl_Marce,escalada,A+C,std,,symmetric,LR,,,,0.83791,0.6842,0.0084,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / A+C / std
 Mejor resultado reproducible con concatenación de PKL originales de Marce:
@@ -505,7 +505,7 @@ Comentario:
 Reproduce prácticamente la referencia LR de la tabla: mismo pD y
 diferencias despreciables en BA y pFA. Se congela como configuración
 final de Logistic Regression para Escalada / A+C / std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std.yaml,XGBClassifier_A_C_std_pkl_Marce,escalada,A+C,std,,symmetric,XGBoost,,,,0.83680,0.6842,0.0106,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A+C / std
 Mejor resultado reproducible con concatenación de PKL originales de Marce:
@@ -530,7 +530,7 @@ degrada el modelo y reduce pD, mientras que la combinación
 n_estimators=250, learning_rate=0.075, subsample=0.7 y
 colsample_bytree=0.7 proporciona el punto más limpio.
 Se congela como configuración final XGBoost para Escalada / A+C / std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std.yaml,LSEnsemble_A_C_std_pkl_Marce,escalada,A+C,std,,symmetric,LSEnsemble,AMLP,,,0.88391,0.8421,0.0743,,false,"------------------------------------------------------------------
 LSEnsemble AMLP - Escalada / A+C / std
 Mejor resultado reproducible con pkl A+C de Marce:
@@ -558,7 +558,7 @@ Comentario:
 El LSEnsemble AMLP alcanza el mismo pD que LightGBM
 pero queda por debajo en BA porque genera más falsa alarma.
 
-------------------------------------------------------------------",AMLP,1036,0.305,0,0.69,1,1,31,1.0,1.0,"[1.0, 1.0]",AMLP,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",AMLP,1036,0.305,0,0.69,1,1,31,1.0,1.0,"[1.0, 1.0]",AMLP,,,,,30,tanh,1,0.0,false,warm_start_lbfgs,50,random,1024,null,0.0,true,10,0.0001,150,150,rmsprop,400,0.003,0.0001,false,,tanh,,false,0.0,true,10,0.0001,,30,150,150,null,,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,50,warm_start_lbfgs,1,,,,,,false,0.003,400,rmsprop,0.0001,0.0,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std_coste.yaml,RandomForestClassifier_escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,RF,,,0.89767,0.8480,0.9474,0.2514,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A+C / std / costes
 Mejor configuración RF reproducible observada con pkl de Marce.
@@ -593,7 +593,7 @@ detección, aunque no alcanza el mismo nivel de falsa alarma.
 Se congela como mejor configuración RF reproducible observada para
 Escalada / A+C / std / costes asimétricos, salvo que el resto del
 barrido actual encuentre una configuración con mayor BayesBenefit.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std_coste.yaml,LGBMClassifier_escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,LGBM,,,0.75339,0.8226,0.6842,0.0391,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A+C / std / costes
 Última prueba para desplazar el punto operativo hacia más detección.
@@ -632,7 +632,7 @@ scale_pos_weight manual.
 
 No se congela todavía. Si no supera BayesBenefit=0.75339, congelar la
 configuración actual como mejor LightGBM reproducible observado.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std_coste.yaml,XGBClassifier_escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,XGBoost,,,0.84528,0.7432,0.9474,0.4610,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A+C / std / costes
 Mejor configuración XGBoost reproducible observada con pkl de Marce.
@@ -673,7 +673,7 @@ el nivel de detección publicado.
 Se congela como mejor configuración XGBoost reproducible observada para
 Escalada / A+C / std / costes asimétricos, usando BayesBenefit como
 criterio principal de selección.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std_coste.yaml,LogisticRegression_escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,LR,,,0.76077,0.8373,0.6842,0.0096,,false,"------------------------------------------------------------------
 Logistic Regression - Escalada / A+C / std / costes
 Mejor configuración LR reproducible observada con pkl de Marce.
@@ -708,7 +708,7 @@ publicado: prioriza una pFA muy baja frente a una menor detección.
 Se congela como mejor configuración Logistic Regression reproducible
 observada para Escalada / A+C / std / costes asimétricos, usando
 BayesBenefit como criterio principal de selección.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_C_std_coste.yaml,LSEnsemble_CalibratedBooster_RF_escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,rf,0.89718,0.8294,0.9649,0.3060,,false,"------------------------------------------------------------------
 LSEnsemble + AMLP - Escalada / A+C / std / costes
 Mejor configuración LSEnsemble reproducible observada con pkl de Marce.
@@ -820,8 +820,8 @@ Al tratarse de LSEnsemble con AMLP, Label Switching y varias
 realizaciones, se conserva la desviación observada en BayesBenefit.
 Si el final_refit modifica las métricas finales, sustituir estos valores
 por los obtenidos tras el reentrenamiento final.
-------------------------------------------------------------------",CalibratedBooster,1036,0.0,0.025,0.9,1,1,11,1.0,3.0,"[1.0, 3.0]",AMLP,rf,regression,0,rf,,,,,,,,,,,,,,,,,,,,,,,,
-config_escalada_A_C_std_coste.yaml,LSEnsemble_Escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,rf,,,,,missing_metrics,false,,CalibratedBooster,,,,,,,,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,rf,,,rf,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",CalibratedBooster,1036,0.0,0.025,0.9,1,1,11,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,rf,regression,0,rf,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+config_escalada_A_C_std_coste.yaml,LSEnsemble_Escalada_A_C_std_coste_pkl_Marce,escalada,A+C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,rf,,,,,missing_metrics,false,,CalibratedBooster,,,,,,,,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,rf,regression,0,rf,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,1.0,true,true,0.075,2,30,100,1,3,,,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,squared_error,null,8,50,1,42,gbtree,0.8,logloss,,,0.1,2,,,30,1,42,auto,1.0,hist,rf,,,,0,,,,regression,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig.yaml,RandomForestClassifier_A_orig,escalada,A,orig,,symmetric,RF,,,,0.72590,0.6500,0.1982,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A / orig
 Resultado actual:
@@ -841,7 +841,7 @@ Resultado más conservador que la referencia: reduce la falsa alarma,
 pero queda por debajo en detección y BA. Es el único modelo clásico
 de este bloque que todavía merece una búsqueda local para intentar
 acercarse al punto operativo de la tabla.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig.yaml,LGBMClassifier_A_orig,escalada,A,orig,,symmetric,LGBM,,,,0.71818,0.6250,0.1886,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A / orig
 Resultado actual:
@@ -863,7 +863,7 @@ Comentario:
 Mejora la referencia de la tabla en BA y reduce mucho la falsa alarma,
 aunque con menor detección. Se acepta como punto operativo más
 conservador que la tabla para LightGBM / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig.yaml,LogisticRegression_A_orig,escalada,A,orig,,symmetric,LR,,,,0.75641,0.8000,0.2872,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / A / orig
 Resultado actual:
@@ -883,7 +883,7 @@ Mejora la referencia de la tabla en BA y reduce la falsa alarma.
 El pD queda ligeramente por debajo de la tabla, pero el compromiso
 global es mejor. Se da por bueno como configuración final LR para
 Escalada / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig.yaml,XGBClassifier_A_orig,escalada,A,orig,,symmetric,XGBoost,,,,0.74034,0.6750,0.1943,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A / orig
 Resultado actual:
@@ -907,7 +907,7 @@ Comentario:
 Mejora claramente la referencia XGBoost de la tabla: mayor BA, mayor
 pD y menor falsa alarma. Se da por bueno como configuración final
 XGBoost para Escalada / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig.yaml,LSEnsemble_A_orig_pkl_Marce,escalada,A,orig,,symmetric,LSEnsemble,LogReg,,,0.75807,0.8000,0.2839,,false,"------------------------------------------------------------------
 LSEnsemble + LogReg - Escalada / A / orig
 Mejor resultado observado con pkl de Marce:
@@ -958,144 +958,7 @@ En el barrido observado, introducir alpha=0.01 degrada claramente
 el resultado. La mejor zona aparece con alpha=0, beta pequeño y
 QC alrededor de 1.0-1.025, siendo el mejor punto:
 alpha=0, beta=0.01, QC=1.025.
-------------------------------------------------------------------",LogReg,1030,0,0.01,1.025,1,1,11,1.0,1.0,"[1.0, 1.0]",LogReg,,,1,,,,,,,,,,,,,,,,,,,,,,,,,
-config_escalada_A_orig_AMLP.yaml,RandomForestClassifier_A_orig,escalada,A,orig,AMLP,symmetric,RF,,,,0.72590,0.6500,0.1982,,true,"------------------------------------------------------------------
-Random Forest - Escalada / A / orig
-Resultado actual:
-BA=0.72590, pD=0.6500, pFA=0.1982
-
-Configuración actual:
-criterion: gini
-n_estimators: 50
-max_depth: 3
-max_leaf_nodes: 4
-
-Referencia tabla RF / A / orig:
-BA=0.7393, pD=0.7500, pFA=0.2714
-
-Comentario:
-Resultado más conservador que la referencia: reduce la falsa alarma,
-pero queda por debajo en detección y BA. Es el único modelo clásico
-de este bloque que todavía merece una búsqueda local para intentar
-acercarse al punto operativo de la tabla.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-config_escalada_A_orig_AMLP.yaml,LGBMClassifier_A_orig,escalada,A,orig,AMLP,symmetric,LGBM,,,,0.71818,0.6250,0.1886,,true,"------------------------------------------------------------------
-LightGBM - Escalada / A / orig
-Resultado actual:
-BA=0.71818, pD=0.6250, pFA=0.1886
-
-Configuración actual:
-boosting_type: gbdt
-n_estimators: 100
-learning_rate: 0.075
-max_depth: 2
-num_leaves: 3
-min_child_samples: 30
-is_unbalance: true
-
-Referencia tabla LightGBM / A / orig:
-BA=0.6992, pD=0.7500, pFA=0.3516
-
-Comentario:
-Mejora la referencia de la tabla en BA y reduce mucho la falsa alarma,
-aunque con menor detección. Se acepta como punto operativo más
-conservador que la tabla para LightGBM / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-config_escalada_A_orig_AMLP.yaml,LogisticRegression_A_orig,escalada,A,orig,AMLP,symmetric,LR,,,,0.75641,0.8000,0.2872,,true,"------------------------------------------------------------------
-Logistic Regression L2 - Escalada / A / orig
-Resultado actual:
-BA=0.75641, pD=0.8000, pFA=0.2872
-
-Configuración actual:
-solver: lbfgs
-penalty: l2
-C: 0.0013
-class_weight: balanced
-
-Referencia tabla LR / A / orig:
-BA=0.7424, pD=0.8250, pFA=0.3402
-
-Comentario:
-Mejora la referencia de la tabla en BA y reduce la falsa alarma.
-El pD queda ligeramente por debajo de la tabla, pero el compromiso
-global es mejor. Se da por bueno como configuración final LR para
-Escalada / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-config_escalada_A_orig_AMLP.yaml,XGBClassifier_A_orig,escalada,A,orig,AMLP,symmetric,XGBoost,,,,0.74034,0.6750,0.1943,,true,"------------------------------------------------------------------
-XGBoost - Escalada / A / orig
-Resultado actual:
-BA=0.74034, pD=0.6750, pFA=0.1943
-
-Configuración actual:
-booster: gbtree
-n_estimators: 30
-learning_rate: 0.1
-max_depth: 2
-min_child_weight: 1
-gamma: 0
-colsample_bytree: 0.8
-subsample: 1.0
-scale_pos_weight: auto
-
-Referencia tabla XGBoost / A / orig:
-BA=0.6785, pD=0.6000, pFA=0.2430
-
-Comentario:
-Mejora claramente la referencia XGBoost de la tabla: mayor BA, mayor
-pD y menor falsa alarma. Se da por bueno como configuración final
-XGBoost para Escalada / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-config_escalada_A_orig_AMLP.yaml,LSEnsemble_A_orig_pkl_Marce,escalada,A,orig,AMLP,symmetric,LSEnsemble,AMLP,,,0.75807,0.8000,0.2839,,true,"------------------------------------------------------------------
-LSEnsemble + LogReg - Escalada / A / orig
-Mejor resultado observado con pkl de Marce:
-BA=0.75807, pD=0.8000, pFA=0.2839
-
-Mejor configuración observada:
-base_learner: LogReg
-input_size: 1030
-alpha: 0
-beta: 0.01
-QC: 1.025
-Q_RB_S: 1
-Q_RB_C: 1
-num_experts: 11
-
-Base learner LogReg:
-output_mode: asymmetric_tanh
-eval_output_mode: asymmetric_tanh
-train_output_mode: logits
-output_act: 1
-optim: lbfgs
-loss_fn: BCE_logit
-C: 0.0013
-penalty: l2
-class_weight: balanced
-n_epoch: 1
-n_batch: 1024
-lbfgs_max_iter: 300
-lbfgs_max_eval: 400
-
-Referencia tabla LR / A / orig:
-BA=0.7424, pD=0.8250, pFA=0.3402
-
-Referencia tabla Bayesian MLP / A / orig:
-BA=0.7849, pD=0.8000, pFA=0.2301
-
-Resultado LogReg base / A / orig:
-BA=0.75641, pD=0.8000, pFA=0.2872
-
-Comentario:
-El LSEnsemble con base learner LogReg mejora ligeramente al LogReg
-base en BA y reduce algo la falsa alarma, manteniendo el mismo pD.
-Frente a la referencia LR de la tabla, obtiene mayor BA y menor pFA,
-aunque con pD algo inferior. Frente al Bayesian MLP de la tabla,
-mantiene el mismo pD, pero queda por debajo en BA por mayor pFA.
-
-En el barrido observado, introducir alpha=0.01 degrada claramente
-el resultado. La mejor zona aparece con alpha=0, beta pequeño y
-QC alrededor de 1.0-1.025, siendo el mejor punto:
-alpha=0, beta=0.01, QC=1.025.
-------------------------------------------------------------------",LogReg,1030,0,0.01,1.025,1,1,11,1.0,1.0,"[1.0, 1.0]",LogReg,,,1,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",LogReg,1030,0,0.01,1.025,1,1,11,1.0,1.0,"[1.0, 1.0]",LogReg,,,1,,,,,,,,,,,,,,,,,,,,,,,0.0013,,balanced,,,false,,,asymmetric_tanh,,400,300,,BCE_logit,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,1,lbfgs,1,asymmetric_tanh,l2,42,,logits,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig_coste.yaml,RandomForestClassifier_escalada_A_orig_coste_pkl_Marce,escalada,A,orig,coste,asymmetric,RF,,,0.77583,0.6267,0.9250,0.6717,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A / orig / costes
 Mejor configuración RF provisional observada con pkl de Marce.
@@ -1129,7 +992,7 @@ reproduce completamente el punto operativo publicado.
 No se congela todavía hasta completar el barrido actual. Si no aparece
 una configuración con mayor BayesBenefit, congelar como mejor RF para
 Escalada / A / orig / costes.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig_coste.yaml,LGBMClassifier_escalada_A_orig_coste_pkl_Marce,escalada,A,orig,coste,asymmetric,LGBM,,,0.74570,0.6414,0.8500,0.5672,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A / orig / costes
 Mejor configuración LGBM reproducible observada con pkl de Marce.
@@ -1165,7 +1028,7 @@ compensación automática del IR y no se usa scale_pos_weight manual.
 
 Se congela como mejor configuración LightGBM reproducible observada
 para Escalada / A / orig / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig_coste.yaml,LogisticRegression_escalada_A_orig_coste_pkl_Marce,escalada,A,orig,coste,asymmetric,LR,,,0.78048,0.5610,1.0000,0.8781,,false,"------------------------------------------------------------------
 Logistic Regression - Escalada / A / orig / costes
 Mejor configuración LR reproducible observada con pkl de Marce.
@@ -1200,7 +1063,7 @@ el beneficio de esta configuración bajo costes asimétricos.
 Se congela como mejor configuración Logistic Regression reproducible
 observada para Escalada / A / orig / costes asimétricos, usando
 BayesBenefit como criterio principal de selección.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig_coste.yaml,XGBClassifier_escalada_A_orig_coste,escalada,A,orig,coste,asymmetric,XGBoost,,,0.78395,0.5679,1.0000,0.8642,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A / orig / costes
 Mejor configuración XGBoost reproducible observada con pkl de Marce.
@@ -1242,7 +1105,7 @@ falsa alarma en términos de beneficio. scale_pos_weight se deja en
 Se congela como mejor configuración XGBoost reproducible observada para
 Escalada / A / orig / costes asimétricos, usando BayesBenefit como
 criterio principal de selección.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_orig_coste.yaml,LSEnsemble_XGB_escalada_A_orig_coste_pkl_Marce,escalada,A,orig,coste,asymmetric,LSEnsemble,CalibratedBooster,xgb,0.76334,0.5267,1.0000,0.9466,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(XGBoost) - Escalada / A / orig / costes
 Mejor configuración LSEnsemble con XGBoost observada con pkl de Marce.
@@ -1306,7 +1169,7 @@ no mejora al base learner clásico en este escenario.
 No se congela como configuración ganadora global para Escalada / A /
 orig / costes. Se conserva como mejor LSEnsemble con
 CalibratedBooster(XGBoost) reproducible observado.
-------------------------------------------------------------------",CalibratedBooster,1030,0,0,1.2,1,1,1,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,xgb,classification,0,xgb,,gbtree,,null,logloss,,null,lossguide,,,0.05,2,,,null,,25,1,,,42,auto,null,hist
+------------------------------------------------------------------",CalibratedBooster,1030,0,0,1.2,1,1,1,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,xgb,classification,0,xgb,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,1.0,true,true,0.075,2,30,100,1,3,,,-1,0.0001,balanced,3000,1,l2,42,lbfgs,0.0001,gini,3,4,50,1,42,gbtree,null,logloss,null,lossguide,0.05,2,,null,25,1,42,auto,null,hist,xgb,,,,0,,,,classification,,,,,,,,,gbtree,,null,logloss,,null,lossguide,,,0.05,2,,,null,,25,1,,,42,auto,null,hist
 config_escalada_A_std.yaml,RandomForestClassifier_A_std_Fran,escalada,A,std,,symmetric,RF,,,,0.83067,0.6842,0.0229,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A / std
 Resultado Fran:
@@ -1315,7 +1178,7 @@ BA=0.83067, pD=0.6842, pFA=0.0229
 Nota:
 Configuración muy conservadora. Baja mucho la falsa alarma,
 pero detecta menos que LGBM/XGBoost.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std.yaml,LGBMClassifier_A_std_Fran,escalada,A,std,,symmetric,LGBM,,,,0.89927,0.8947,0.0962,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A / std
 Resultado Fran:
@@ -1326,12 +1189,12 @@ BA=0.8643, pD=0.7895, pFA=0.0608
 
 Punto operativo:
 detecta mucho más, aceptando algo más de falsa alarma.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std.yaml,XGBClassifier_A_std_Fran,escalada,A,std,,symmetric,XGBoost,,,,0.90553,0.8421,0.0310,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A / std
 Mejor resultado observado:
 BA=0.90553, pD=0.8421, pFA=0.0310
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std.yaml,LogisticRegression_A_std_Fran,escalada,A,std,,symmetric,LR,,,,0.83826,0.6842,0.0077,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / A / std
 Resultado final:
@@ -1342,12 +1205,12 @@ BA=0.8380, pD=0.6842, pFA=0.0082
 
 Resultado histórico L1/liblinear:
 BA=0.83566, pD=0.6842, pFA=0.0129
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std.yaml,LogisticRegression_L2_A_std_hist,escalada,A,std,,symmetric,LR,,,,0.83829,0.6842,0.0076,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / A / std
 Resultado histórico:
 BA=0.83829, pD=0.6842, pFA=0.0076
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std.yaml,LSEnsemble_AMLP_A_std_Fran,escalada,A,std,,symmetric,LSEnsemble,AMLP,,,0.87511,0.8421,0.0919,,false,"------------------------------------------------------------------
 LSEnsemble AMLP - Escalada / A / std
 Mejor resultado observado:
@@ -1385,7 +1248,7 @@ BA=0.8332, pD=0.6842, pFA=0.0177
 Referencia tabla LightGBM / A / std:
 BA=0.8643, pD=0.7895, pFA=0.0608
 
-------------------------------------------------------------------",AMLP,1030,0.3,0,0.65,1,1,31,1.0,1.0,"[1.0, 1.0]",AMLP,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",AMLP,1030,0.3,0,0.65,1,1,31,1.0,1.0,"[1.0, 1.0]",AMLP,,,,,30,tanh,1,0.0,false,lbfgs,50,random,1024,null,0.0,true,10,0.0001,150,150,rmsprop,300,0.003,0.0001,false,,tanh,,false,0.0,true,10,0.0001,,30,150,150,null,,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,50,lbfgs,1,,,,,,false,0.003,300,rmsprop,0.0001,0.0,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std_coste.yaml,RandomForestClassifier_escalada_A_std_coste_pkl_Fran,escalada,A,std,coste,asymmetric,RF,,,0.89493,0.8425,0.9474,0.2624,,false,"------------------------------------------------------------------
 Random Forest - Escalada / A / std / Bayes costs
 Coste: escalada = {neg: 1, pos: 3}
@@ -1425,7 +1288,7 @@ El barrido muestra que el mejor punto está en max_leaf_nodes=8 y
 class_weight=""balanced"". Aumentar max_leaf_nodes a 12 o 16 reduce pD y
 empeora B_B. Los pesos manuales {0:1,1:3} y {0:1,1:5} no igualan el
 comportamiento de class_weight=""balanced"".
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std_coste.yaml,LGBMClassifier_escalada_A_std_coste_pkl_Fran,escalada,A,std,coste,asymmetric,LGBM,,,0.87361,0.7998,0.9474,0.3477,,false,"------------------------------------------------------------------
 LightGBM - Escalada / A / std / Bayes costs
 Coste: escalada = {neg: 1, pos: 3}
@@ -1471,7 +1334,7 @@ El barrido local muestra alta sensibilidad a min_child_samples:
 Las configuraciones con min_child_samples=5 y n_estimators en
 {50, 75, 100} dan las mismas prestaciones redondeadas. Se selecciona
 n_estimators=50 por simplicidad y menor coste computacional.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std_coste.yaml,XGBClassifier_escalada_A_std_coste_pkl_Fran,escalada,A,std,coste,asymmetric,XGBoost,,,0.87560,0.9091,0.8421,0.0239,,false,"------------------------------------------------------------------
 XGBoost - Escalada / A / std / Bayes costs
 Coste: escalada = {neg: 1, pos: 3}
@@ -1507,7 +1370,7 @@ más útil en explotación, aunque pierde detección.
 El grid local posterior no mejoró esta configuración, por lo que se
 conserva como mejor XGBoost reproducible para Escalada / A / std /
 costes con pkl de Fran.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std_coste.yaml,LogisticRegression_escalada_A_std_coste_pkl_Fran,escalada,A,std,coste,asymmetric,LR,,,0.76073,0.8373,0.6842,0.0097,,false,"------------------------------------------------------------------
 Logistic Regression - Escalada / A / std / Bayes costs
 Coste: escalada = {neg: 1, pos: 3}
@@ -1542,7 +1405,7 @@ incluso reducen pD a 0.5263.
 Por tanto, LogReg no resulta competitivo frente a RF, XGBoost o LightGBM
 en Escalada/A/std/costes. Para reproducir un punto similar al de la tabla
 sería necesario optimizar el umbral sobre predict_proba.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_A_std_coste.yaml,LSEnsemble_Escalada_A_std_coste_pkl_Fran,escalada,A,std,coste,asymmetric,LSEnsemble,AMLP,,0.90630,0.8477,0.9649,0.2695,,false,"------------------------------------------------------------------
 LSEnsemble + AMLP - Escalada / A / std / Bayes costs
 Coste: escalada = {neg: 1, pos: 3}
@@ -1685,7 +1548,7 @@ Al tratarse de LSEnsemble con AMLP, Label Switching y varias
 realizaciones, se conserva la desviación observada en BayesBenefit.
 Si el final_refit modifica las métricas finales, sustituir estos valores
 por los obtenidos tras el reentrenamiento final.
-------------------------------------------------------------------",AMLP,1030,0.315,0.0,1.75,1,1,31,1.0,3.0,"[1.0, 3.0]",AMLP,rf,regression,0,rf,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",AMLP,1030,0.315,0.0,1.75,1,1,31,1.0,3.0,"[1.0, 3.0]",AMLP,rf,regression,0,rf,30,tanh,1,0.0,false,lbfgs,50,random,1024,null,0.0,true,10,0.0001,150,150,rmsprop,300,0.003,0.0001,false,,tanh,,false,0.0,true,10,0.0001,,30,150,150,null,,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,50,lbfgs,1,,,,,,false,0.003,300,rmsprop,0.0001,0.0,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig.yaml,RandomForestClassifier_C_orig_pkl_Fran,escalada,C,orig,,symmetric,RF,,,,0.72261,0.7000,0.2548,,false,"------------------------------------------------------------------
 Random Forest - Escalada / C / orig
 Resultado reproducible con pkl de Fran:
@@ -1705,7 +1568,7 @@ Reproduce el pD de la tabla, pero queda ligeramente por debajo en BA
 por una pFA algo mayor. El resultado es próximo a la referencia, aunque
 el pkl de Marce reproduce mejor la fila RF / C / orig de la tabla:
 BA=0.72629, pD=0.7000, pFA=0.2474.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig.yaml,LGBMClassifier_C_orig_pkl_Fran,escalada,C,orig,,symmetric,LGBM,,,,0.72789,0.8250,0.3692,,false,"------------------------------------------------------------------
 LightGBM - Escalada / C / orig
 Resultado reproducible con pkl de Fran:
@@ -1728,7 +1591,7 @@ Mejora la referencia de la tabla en BA y aumenta claramente la
 detección, pero a costa de una pFA bastante mayor. Es un punto
 operativo más agresivo que la tabla y que el resultado obtenido con
 pkl de Marce.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig.yaml,LogisticRegression_C_orig_pkl_Fran,escalada,C,orig,,symmetric,LR,,,,0.72161,0.7000,0.2568,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / C / orig
 Resultado reproducible con pkl de Fran:
@@ -1747,7 +1610,7 @@ Comentario:
 Reproduce el pD de la tabla, pero queda ligeramente por debajo en BA
 por una pFA algo mayor. El comportamiento es cercano a la referencia,
 aunque no la reproduce tan exactamente como RF con pkl de Marce.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig.yaml,XGBClassifier_C_orig_pkl_Fran,escalada,C,orig,,symmetric,XGBoost,,,,0.72409,0.7500,0.3018,,false,"------------------------------------------------------------------
 XGBoost - Escalada / C / orig
 Resultado reproducible con pkl de Fran:
@@ -1769,7 +1632,7 @@ Comentario:
 Resultado muy cercano en BA, con mayor pD que la referencia, pero
 también con mayor pFA. Es un punto operativo más agresivo que la tabla:
 detecta más alarmas positivas, aceptando más falsas alarmas.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig.yaml,LSEnsemble_LR_C_orig_pkl_Fran,escalada,C,orig,,symmetric,LSEnsemble,LogReg,,,0.73783,0.7500,0.2743,,false,"------------------------------------------------------------------
 LSEnsemble + LogReg - Escalada / C / orig
 Mejor resultado reproducible con pkl de Fran:
@@ -1825,7 +1688,7 @@ Aunque el base learner es lineal, el LSEnsemble modifica el punto
 operativo mediante label switching y los parámetros alpha, beta y QC.
 En esta configuración, el mejor punto aparece con alpha=0, beta=0.01
 y QC=1.18.
-------------------------------------------------------------------",LogReg,6,0,0.01,1.18,1,1,31,1.0,1.0,"[1.0, 1.0]",LogReg,,,1,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",LogReg,6,0,0.01,1.18,1,1,31,1.0,1.0,"[1.0, 1.0]",LogReg,,,1,,,,,,,,,,,,,,,,,,,,,,,0.0005,,balanced,,,false,,,asymmetric_tanh,,400,300,,BCE_logit,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,1,lbfgs,1,asymmetric_tanh,l2,42,,logits,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig_coste.yaml,RandomForestClassifier_escalada_C_orig_coste_pkl_Fran,escalada,C,orig,coste,asymmetric,RF,,,0.78661,0.5732,1.0000,0.8536,,false,"------------------------------------------------------------------
 Random Forest - Escalada / C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -1857,7 +1720,7 @@ con pD=0.9750 y pFA=0.7556.
 Se conserva como mejor configuración RF observada para
 Escalada / C / orig / costes asimétricos, aunque para replicar
 exactamente la tabla habría que reducir algo la agresividad.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig_coste.yaml,LGBMClassifier_escalada_C_orig_coste_pkl_Fran,escalada,C,orig,coste,asymmetric,LGBM,,,0.78198,0.6640,0.9000,0.5721,,false,"------------------------------------------------------------------
 LightGBM - Escalada / C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -1895,7 +1758,7 @@ penaliza mucho más que la reducción de falsa alarma.
 Se conserva como mejor configuración LightGBM observada para
 Escalada / C / orig / costes asimétricos. Para replicar exactamente
 la tabla sería necesario encontrar un punto operativo más sensible.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig_coste.yaml,XGBClassifier_escalada_C_orig_coste_pkl_Fran,escalada,C,orig,coste,asymmetric,XGBoost,,,0.80828,0.6166,1.0000,0.7669,,false,"------------------------------------------------------------------
 XGBoost - Escalada / C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -1938,7 +1801,7 @@ El modelo reproduce el punto operativo de la tabla y lo mejora:
 mantiene pD=1.0000 y reduce pFA, por lo que aumenta tanto BA como
 BayesBenefit. Se conserva como configuración XGBoost final para
 Escalada / C / orig / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig_coste.yaml,LogisticRegression_escalada_C_orig_coste_pkl_Fran,escalada,C,orig,coste,asymmetric,LR,,,0.78662,0.6232,0.9500,0.7035,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / C / orig / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -1974,7 +1837,7 @@ Para replicar exactamente la tabla sería necesario desplazar el punto
 operativo hacia menor falsa alarma, manteniendo pD próximo a 0.9250.
 Se conserva como mejor configuración Logistic Regression observada para
 Escalada / C / orig / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_orig_coste.yaml,LSEnsemble_escalada_C_orig_coste_pkl_Fran,escalada,C,orig,coste,asymmetric,LSEnsemble,CalibratedBooster,xgb,0.80500,0.6100,1.0000,0.7800,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(XGBoost) - Escalada / C / orig / costes
 Mejor resultado reproducible con pkl de Marce:
@@ -2040,7 +1903,7 @@ beta=0.025, QC=1.1.
 
 Se conserva como mejor configuración LSEnsemble observada para
 Escalada / C / orig / costes asimétricos.
-------------------------------------------------------------------",CalibratedBooster,6,0,0.025,1.1,1,1,11,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,xgb,regression,1,xgb,,gbtree,,0.8,,,0,lossguide,,,0.2,2,,,1,,10,,,,,auto,1.0,hist
+------------------------------------------------------------------",CalibratedBooster,6,0,0.025,1.1,1,1,11,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,xgb,regression,1,xgb,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,0.8,true,true,0.1,2,50,50,1,3,,0.8,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,15,8,50,1,42,gbtree,0.8,logloss,0,lossguide,0.2,2,,1,10,1,42,auto,1.0,hist,xgb,,,,1,,,,regression,,,,,,,,,gbtree,,0.8,,,0,lossguide,,,0.2,2,,,1,,10,,,,,auto,1.0,hist
 config_escalada_C_std.yaml,RandomForestClassifier_C_pkl_Marce,escalada,C,std,,symmetric,RF,,,,0.74278,0.8421,0.3565,,false,"------------------------------------------------------------------
 Random Forest - Escalada / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2052,7 +1915,7 @@ BA=0.7438, pD=0.8421, pFA=0.3545
 Comentario:
 Reproduce prácticamente la referencia. Mismo pD y diferencia
 despreciable en pFA y BA.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std.yaml,LGBMClassifier_C_std_pkl_Marce,escalada,C,std,,symmetric,LGBM,,,,0.74070,0.8421,0.3607,,false,"------------------------------------------------------------------
 LightGBM - Escalada / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2065,7 +1928,7 @@ Comentario:
 Resultado cercano en BA, pero con un punto operativo menos agresivo
 que la referencia: menor pD y menor pFA.
 Frente a la configuración previa mejora ligeramente BA y reduce pFA.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std.yaml,LogisticRegression_C_std_pkl_Marce,escalada,C,std,,symmetric,LR,,,,0.72781,0.8421,0.3865,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2077,7 +1940,7 @@ BA=0.7300, pD=0.7895, pFA=0.3294
 Comentario:
 Resultado muy cercano en BA. El punto operativo es más agresivo que
 la referencia: mayor pD, pero también mayor pFA.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std.yaml,XGBClassifier_C_std_pkl_Marce,escalada,C,std,,symmetric,XGBoost,,,,0.73614,0.8947,0.4225,,false,"------------------------------------------------------------------
 XGBoost - Escalada / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2090,7 +1953,7 @@ Comentario:
 Resultado más agresivo que la referencia: mayor pD, pero también
 mayor pFA. Mejora frente a la configuración previa en BA y detección,
 pero sigue por debajo de la tabla por exceso de falsa alarma.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std.yaml,LSEnsemble_LGBM_C_std_pkl_Marce,escalada,C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,0.75085,0.8421,0.3404,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(LGBM) - Escalada / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2133,7 +1996,7 @@ LSEnsemble: BA=0.75085, pD=0.8421, pFA=0.3404.
 El resultado reproduce prácticamente la referencia XGBoost de la tabla,
 con el mismo pD y una pFA ligeramente menor. Frente a la referencia
 LightGBM, es menos agresivo: menor pD y menor pFA.
-------------------------------------------------------------------",CalibratedBooster,,0.01,0,1.02,1,1,31,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,regression,1,lgbm,,,gbdt,0.8,,,,,,true,0.1,2,,50,,,50,,3,,,,0.8,
+------------------------------------------------------------------",CalibratedBooster,,0.01,0,1.02,1,1,31,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,regression,1,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,0.8,true,true,0.1,2,50,50,1,3,,0.8,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,15,8,50,1,42,gbtree,0.8,logloss,,,0.05,2,,,100,1,42,auto,1.0,hist,lgbm,,,,1,,,,regression,,,,,,,,,,gbdt,0.8,,,,,,true,0.1,2,,50,,,50,,3,,,,0.8,
 config_escalada_C_std_coste.yaml,RandomForestClassifier_escalada_C_std_coste_pkl_Marce,escalada,C,std,coste,asymmetric,RF,,,0.81991,0.6398,1.0000,0.7204,,false,"------------------------------------------------------------------
 Random Forest - Escalada / C / std / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -2165,7 +2028,7 @@ evita caer en un punto excesivamente agresivo.
 
 Se conserva como configuración Random Forest final para
 Escalada / C / std / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std_coste.yaml,LGBMClassifier_escalada_C_std_coste_pkl_Marce,escalada,C,std,coste,asymmetric,LGBM,,,0.82568,0.6514,1.0000,0.6973,,false,"------------------------------------------------------------------
 LightGBM - Escalada / C / std / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -2202,7 +2065,7 @@ max_depth=3, num_leaves=7 y min_child_samples=30.
 
 Se conserva como mejor configuración LightGBM observada para
 Escalada / C / std / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std_coste.yaml,XGBClassifier_escalada_C_std_coste_pkl_Marce,escalada,C,std,coste,asymmetric,XGBoost,,,0.82001,0.6400,1.0000,0.7200,,false,"------------------------------------------------------------------
 XGBoost - Escalada / C / std / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -2247,7 +2110,7 @@ La mejora se debe a una combinación más regularizada: min_child_weight=8,
 subsample=0.8 y un número reducido de árboles. Se conserva como mejor
 configuración XGBoost observada para Escalada / C / std / costes
 asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std_coste.yaml,LogisticRegression_escalada_C_std_coste_pkl_Marce,escalada,C,std,coste,asymmetric,LR,,,0.82098,0.6420,1.0000,0.7161,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Escalada / C / std / costes asimétricos
 Mejor resultado reproducible con pkl de Marce:
@@ -2283,7 +2146,7 @@ trivial con pD=1.0000 y pFA=1.0000, por lo que se fija liblinear.
 
 Se conserva como configuración Logistic Regression final para
 Escalada / C / std / costes asimétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_escalada_C_std_coste.yaml,LSEnsemble_escalada_C_std_coste_pkl_Marce,escalada,C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,lgbm,0.80326,0.6065,1.0000,0.7870,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(LGBM) - Escalada / C / std / costes
 Mejor resultado reproducible con pkl de Marce:
@@ -2353,7 +2216,7 @@ El LSEnsemble reproduce el patrón de detección completa esperado en
 costes asimétricos, pero no mejora al clasificador base ni a los otros
 modelos clásicos ajustados. Se conserva como mejor configuración
 LSEnsemble observada para Escalada / C / std / costes asimétricos.
-------------------------------------------------------------------",CalibratedBooster,6,0,0,1.2,1,1,11,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,lgbm,regression,2,lgbm,,,gbdt,null,,true,,,,true,0.1,3,,30,,,75,,7,,,,null,
+------------------------------------------------------------------",CalibratedBooster,6,0,0,1.2,1,1,11,1.0,3.0,"[1.0, 3.0]",CalibratedBooster,lgbm,regression,2,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,null,true,true,0.1,3,30,75,1,7,,null,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,15,8,50,1,42,gbtree,0.8,logloss,0,lossguide,0.2,2,,1,10,1,42,auto,1.0,hist,lgbm,,,,2,,,,regression,,,,,,,,,,gbdt,null,,true,,,,true,0.1,3,,30,,,75,,7,,,,null,
 config_reportado_A_C_orig.yaml,RandomForestClassifier_reportado_A_C_orig_pkl_Marce,reportado,A+C,orig,,symmetric,RF,,,,0.66903,0.6840,0.3459,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A+C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -2384,7 +2247,7 @@ pFA algo mayor, aunque conserva un pD ligeramente superior.
 
 El margen restante respecto a la tabla es pequeño. Se congela como
 mejor RF reproducible para Reportado / A+C / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig.yaml,LGBMClassifier_reportado_A_C_orig_pkl_Marce,reportado,A+C,orig,,symmetric,LGBM,,,,0.69929,0.7398,0.3412,,false,"------------------------------------------------------------------
 LightGBM - Reportado / A+C / orig
 Mejor resultado parcial del barrido con pkl de Marce:
@@ -2416,7 +2279,7 @@ a una pFA unas milésimas superior.
 Este punto es una configuración muy cercana a la referencia LightGBM
 de Reportado / A+C / orig. Si el barrido completo no mejora este valor,
 se puede congelar como configuración final LGBM para este bloque.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig.yaml,LogisticRegression_reportado_A_C_orig_pkl_Marce,reportado,A+C,orig,,symmetric,LR,,,,0.67766,0.7190,0.3636,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Reportado / A+C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -2457,7 +2320,7 @@ producen prestaciones muy similares.
 Frente a la tabla, el modelo mantiene el mismo nivel global de BA:
 tabla BA=0.6778 frente a BA=0.67766 obtenido. La diferencia principal
 está en el compromiso pD/pFA.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig.yaml,XGBClassifier_reportado_A_C_orig_pkl_Marce,reportado,A+C,orig,,symmetric,XGBoost,,,,0.69557,0.7413,0.3502,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A+C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -2492,7 +2355,7 @@ El mejor resultado aparece al mantener la estructura lossguide con
 max_leaves=21 y aumentar ligeramente n_estimators hasta 160, junto con
 min_child_weight=5. Se congela como mejor XGBoost reproducible para
 Reportado / A+C / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig.yaml,LSEnsemble_reportado_A_C_orig_pkl_Marce,reportado,A+C,orig,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,0.70102,0.7331,0.3311,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(LGBM) - Reportado / A+C / orig
 Mejor resultado provisional observado con pkl de Marce:
@@ -2582,7 +2445,7 @@ a AMLP y a CalibratedBooster(XGBoost).
 
 Este resultado sigue siendo provisional porque el barrido con LGBM
 como base learner no ha finalizado.
-------------------------------------------------------------------",AMLP,1036,0.21,0,1,1,1,31,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,classification,1,lgbm,,,gbdt,0.8,,,,,,true,0.05,8,,40,,,100,,31,,,,0.8,
+------------------------------------------------------------------",CalibratedBooster,1036,0.21,0,1,1,1,31,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,classification,0,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,0.8,true,true,0.05,8,40,100,1,31,,0.8,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,3,4,50,1,42,gbtree,1.0,logloss,,lossguide,0.05,0,21,5,160,1,42,auto,1.0,hist,lgbm,,,,0,,,,classification,,,,,,,,,,gbdt,0.8,,,,,,true,0.05,8,,40,,,100,,31,,,,0.8,
 config_reportado_A_C_orig_coste.yaml,RandomForestClassifier_reportado_A_C_orig_coste_pkl_Marce,reportado,A+C,orig,coste,asymmetric,RF,,,0.71289,0.6179,0.3330,0.0972,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A+C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -2607,7 +2470,7 @@ un punto operativo más conservador: reduce claramente pFA, aunque pierde
 bastante pD y BA. El aumento de regularización frente a max_depth=12
 corrige la falsa alarma excesiva de la configuración heredada de costes
 simétricos.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig_coste.yaml,LGBMClassifier_reportado_A_C_orig_coste_pkl_Marce,reportado,A+C,orig,coste,asymmetric,LGBM,,,0.72760,0.6863,0.5624,0.1898,,false,"------------------------------------------------------------------
 LightGBM - Reportado / A+C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -2637,7 +2500,7 @@ Reproduce prácticamente la tabla Bayes. Frente a la referencia,
 mejora ligeramente BA y pD, aunque con pFA algo mayor. La búsqueda
 local confirmó que esta configuración es el mejor compromiso observado:
 aumentar regularización no redujo pFA sin pérdida suficiente de pD.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig_coste.yaml,LogisticRegression_reportado_A_C_orig_coste_pkl_Marce,reportado,A+C,orig,coste,asymmetric,LR,,,0.72007,0.6641,0.4960,0.1679,,false,"------------------------------------------------------------------
 Logistic Regression - Reportado / A+C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -2667,7 +2530,7 @@ pierde algo de pD. En conjunto, queda apenas por debajo en B_B.
 Nota metodológica:
 class_weight=""balanced"" mantiene la corrección por desbalance. El coste
 Bayes {neg:2,pos:1} se aplica externamente mediante sample_weight.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig_coste.yaml,XGBClassifier_reportado_A_C_orig_coste_pkl_Marce,reportado,A+C,orig,coste,asymmetric,XGBoost,,,0.72814,0.6835,0.5498,0.1827,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A+C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -2708,7 +2571,7 @@ Frente a la configuración heredada de costes simétricos:
 B_B=0.71842, BA=0.6676, pD=0.5153, pFA=0.1800,
 la búsqueda Bayes aumenta claramente pD y BA, manteniendo pFA en una
 zona controlada para c_FA = 2 * c_M.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_orig_coste.yaml,LSEnsemble_reportado_A_C_orig_coste_pkl_Marce,reportado,A+C,orig,coste,asymmetric,LSEnsemble,CalibratedBooster,lgbm,0.72875,0.6753,0.5150,0.1644,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(LightGBM) - Reportado / A+C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -2759,7 +2622,7 @@ para el criterio Bayes con c_FA = 2 * c_M.
 Nota metodológica:
 class_cost=[2,1] introduce el coste Bayes en LSEnsemble. El LightGBM
 base mantiene is_unbalance=true para corregir el desbalance interno.
-------------------------------------------------------------------",CalibratedBooster,,0,0,1,1,1,11,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,lgbm,regression,0,lgbm,,,gbdt,1.0,,,,,,true,0.075,-1,,20,,,100,,51,,,,0.8,
+------------------------------------------------------------------",CalibratedBooster,,0,0,1,1,1,11,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,lgbm,regression,0,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,1.0,true,true,0.075,-1,20,100,1,51,,0.8,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,3,4,50,1,42,gbtree,1.0,logloss,,lossguide,0.075,0,21,7,200,1,42,auto,1.0,hist,lgbm,,,,0,,,,regression,,,,,,,,,,gbdt,1.0,,,,,,true,0.075,-1,,20,,,100,,51,,,,0.8,
 config_reportado_A_C_std.yaml,RandomForestClassifier_reportado_A_C_std_pkl_Marce,reportado,A+C,std,,symmetric,RF,,,,0.85229,0.7869,0.0823,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A+C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2791,7 +2654,7 @@ explica principalmente por el exceso de falsa alarma.
 Aunque RF queda por debajo de LightGBM y XGBoost en este escenario,
 se conserva como configuración RF final reproducible para
 Reportado / A+C / std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std.yaml,LGBMClassifier_reportado_A_C_std_pkl_Marce,reportado,A+C,std,,symmetric,LGBM,,,,0.87491,0.8226,0.0728,,false,"------------------------------------------------------------------
 LightGBM - Reportado / A+C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2832,7 +2695,7 @@ Aumentar n_estimators de 200 a 250 mejora el punto operativo:
 Se congela como configuración LightGBM final para
 Reportado / A+C / std y como mejor modelo clásico observado hasta
 ahora en este escenario.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std.yaml,LogisticRegression_reportado_A_C_std_pkl_Marce,reportado,A+C,std,,symmetric,LR,,,,0.78117,0.8182,0.2559,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Reportado / A+C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2865,7 +2728,7 @@ falsa alarma algo mayor:
 Logistic Regression sigue siendo un baseline lineal competitivo, pero
 queda claramente por debajo de LightGBM, XGBoost y Random Forest en
 Reportado / A+C / std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std.yaml,XGBClassifier_reportado_A_C_std_pkl_Marce,reportado,A+C,std,,symmetric,XGBoost,,,,0.86487,0.8195,0.0898,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A+C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -2903,7 +2766,7 @@ algo superior y BA ligeramente menor.
 Se congela provisionalmente como mejor configuración XGBoost para
 Reportado / A+C / std, pendiente de comprobar si LightGBM puede recuperar
 el punto BA≈0.8705 de la tabla.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std.yaml,LSEnsemble_reportado_A_C_std_pkl_Marce,reportado,A+C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,0.87008,0.8503,0.1101,,false,"------------------------------------------------------------------
 LSEnsemble + AMLP - Reportado / A+C / std / costes simétricos
 Mejor configuración LSEnsemble observada por BA:
@@ -2981,7 +2844,7 @@ LSEnsemble queda prácticamente empatado con LightGBM en BA y obtiene
 mayor pD, pero no supera la BA de LightGBM porque su pFA es más alta.
 Se conserva esta configuración como mejor LSEnsemble observado para
 Reportado / A+C / std con costes simétricos.
-------------------------------------------------------------------",CalibratedBooster,1036,0.0,0.01,1.05,1,1,11,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,classification,0,lgbm,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",CalibratedBooster,1036,0.0,0.01,1.05,1,1,11,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,classification,0,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,1.0,true,true,0.1,-1,30,250,1,51,42,,-1,2.0,balanced,3000,,l2,42,liblinear,0.0001,gini,null,null,100,1,42,gbtree,1,logloss,0,lossguide,0.1,0,,2,250,1,42,auto,0.9,hist,lgbm,,,,0,,,,classification,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std_coste.yaml,RandomForestClassifier_reportado_A_C_std_coste_pkl_Marce,reportado,A+C,std,coste,asymmetric,RF,,,0.88014,0.8566,0.7859,0.0727,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A+C / std / costes
 Mejor resultado reproducible con pkl de Marce:
@@ -3018,7 +2881,7 @@ detección y falsa alarma.
 
 Se congela como configuración Random Forest final para
 Reportado / A+C / std / costes.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std_coste.yaml,LGBMClassifier_reportado_A_C_std_coste_pkl_Marce,reportado,A+C,std,coste,asymmetric,LGBM,,,0.89414,0.8727,0.8083,0.0629,,false,"------------------------------------------------------------------
 LightGBM - Reportado / A+C / std / costes
 Mejor resultado reproducible con pkl de Marce:
@@ -3060,7 +2923,7 @@ n_estimators=300.
 
 Se congela como configuración LightGBM final para
 Reportado / A+C / std / costes.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std_coste.yaml,LogisticRegression_reportado_A_C_std_coste_pkl_Marce,reportado,A+C,std,coste,asymmetric,LR,,,0.79965,0.7725,0.6912,0.1461,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Reportado / A+C / std / costes
 Mejor resultado reproducible con pkl de Marce:
@@ -3094,7 +2957,7 @@ que mejora el beneficio bajo costes, aunque no maximiza la BA.
 
 Se congela como configuración Logistic Regression final para
 Reportado / A+C / std / costes.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std_coste.yaml,XGBClassifier_reportado_A_C_std_coste_pkl_Marce,reportado,A+C,std,coste,asymmetric,XGBoost,,,0.88949,0.8644,0.7893,0.0604,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A+C / std / costes
 Mejor resultado reproducible con pkl de Marce:
@@ -3141,7 +3004,7 @@ n_estimators=300, min_child_weight=1 y subsample=0.9.
 
 Se congela como configuración XGBoost final para
 Reportado / A+C / std / costes.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_C_std_coste.yaml,LSEnsemble_reportado_A_C_std_coste_pkl_Marce,reportado,A+C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,lgbm,0.89186,0.8568,0.7517,0.0381,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(LightGBM) - Reportado / A+C / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3191,7 +3054,7 @@ para c_FA = 2 * c_M.
 Nota metodológica:
 class_cost=[2,1] introduce el coste Bayes en LSEnsemble. El LightGBM
 base mantiene is_unbalance=true para corregir el desbalance interno.
-------------------------------------------------------------------",CalibratedBooster,,0,0.01,1.0,1,1,11,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,lgbm,classification,0,lgbm,,,gbdt,0.9,,,,,,true,0.1,-1,,50,,,300,,51,,,,,
+------------------------------------------------------------------",CalibratedBooster,,0,0.01,1.0,1,1,11,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,lgbm,classification,0,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,0.9,true,true,0.1,-1,50,300,1,51,42,,-1,2.0,balanced,3000,,l2,42,liblinear,0.0001,gini,null,null,100,1,42,gbtree,1,logloss,0,lossguide,0.1,0,,2,250,1,42,auto,0.9,hist,lgbm,,,,0,,,,classification,,,,,,,,,,gbdt,0.9,,,,,,true,0.1,-1,,50,,,300,,51,,,,,
 config_reportado_A_orig.yaml,RandomForestClassifier_reportado_A_orig_pkl_Marce,reportado,A,orig,,symmetric,RF,,,,0.66239,0.6570,0.3322,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3215,7 +3078,7 @@ Aumentar n_estimators a 35 o 50 no mejora BA. max_depth=8 aumenta
 demasiado la falsa alarma, mientras que max_depth=12 o sin límite no
 recuperan suficiente detección. Se congela como configuración RF
 reproducible para Reportado / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig.yaml,LGBMClassifier_reportado_A_orig_pkl_Marce,reportado,A,orig,,symmetric,LGBM,,,,0.69055,0.7367,0.3556,,false,"------------------------------------------------------------------
 LightGBM GBDT - Reportado / A / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3246,7 +3109,7 @@ En la búsqueda observada, num_leaves=31 funciona mejor que 15. La mejor
 combinación visible usa n_estimators=100 y learning_rate=0.05, lo que
 sugiere que una configuración más suave que DART/200x0.1 generaliza
 mejor para Reportado / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig.yaml,LogisticRegression_reportado_A_orig_pkl_Marce,reportado,A,orig,,symmetric,LR,,,,0.67019,0.7061,0.3657,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Reportado / A / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3275,7 +3138,7 @@ lbfgs y saga en C=0.25 quedan muy cerca, pero no superan a liblinear:
 Se da por cerrada la búsqueda de Logistic Regression para
 Reportado / A / orig. La discrepancia con la tabla no parece resolverse
 afinando únicamente solver y C.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig.yaml,XGBClassifier_reportado_A_orig_pkl_Marce,reportado,A,orig,,symmetric,XGBoost,,,,0.69425,0.7447,0.3562,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3308,7 +3171,7 @@ MLP, pero queda ligeramente por debajo en BA y con pFA más alta.
 El cambio relevante frente a la configuración anterior es
 min_child_weight=5, que desplaza el modelo a un punto más agresivo:
 mayor detección, con incremento moderado de falsa alarma.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig.yaml,LSEnsemble_reportado_A_orig_pkl_Marce,reportado,A,orig,,symmetric,LSEnsemble,CalibratedBooster,xgb,,0.69378,0.7393,0.3517,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(XGBoost) - Reportado / A / orig
 Mejor resultado observado con pkl de Marce:
@@ -3370,7 +3233,7 @@ Aunque el XGBoost nativo actualizado con min_child_weight=5 alcanza
 BA=0.69425, esta configuración LSEnsemble conserva min_child_weight=4,
 que es el mejor punto observado dentro del wrapper CalibratedBooster
 en este barrido.
-------------------------------------------------------------------",CalibratedBooster,1030,0.03,0.02,1,1,1,11,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,xgb,classification,0,xgb,,gbtree,,1.0,,,,lossguide,,,0.05,0,21,,4,,150,,,,,auto,1.0,hist
+------------------------------------------------------------------",CalibratedBooster,1030,0.03,0.02,1,1,1,11,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,xgb,classification,0,xgb,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,1.0,true,true,0.075,2,30,100,1,3,,,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,3,4,50,1,42,gbtree,1.0,logloss,,lossguide,0.05,0,21,4,150,1,42,auto,1.0,hist,xgb,,,,0,,,,classification,,,,,,,,,gbtree,,1.0,,,,lossguide,,,0.05,0,21,,4,,150,,,,,auto,1.0,hist
 config_reportado_A_orig_coste.yaml,RandomForestClassifier_reportado_A_orig_coste_pkl_Marce,reportado,A,orig,coste,asymmetric,RF,,,,0.66239,0.6570,0.3322,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3394,7 +3257,7 @@ Aumentar n_estimators a 35 o 50 no mejora BA. max_depth=8 aumenta
 demasiado la falsa alarma, mientras que max_depth=12 o sin límite no
 recuperan suficiente detección. Se congela como configuración RF
 reproducible para Reportado / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig_coste.yaml,LGBMClassifier_reportado_A_orig_coste_pkl_Marce,reportado,A,orig,coste,asymmetric,LGBM,,,,0.69055,0.7367,0.3556,,false,"------------------------------------------------------------------
 LightGBM GBDT - Reportado / A / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3425,7 +3288,7 @@ En la búsqueda observada, num_leaves=31 funciona mejor que 15. La mejor
 combinación visible usa n_estimators=100 y learning_rate=0.05, lo que
 sugiere que una configuración más suave que DART/200x0.1 generaliza
 mejor para Reportado / A / orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig_coste.yaml,LogisticRegression_reportado_A_orig_coste_pkl_Marce,reportado,A,orig,coste,asymmetric,LR,,,0.72184,0.6645,0.4924,0.1634,,false,"------------------------------------------------------------------
 Logistic Regression - Reportado / A / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3456,7 +3319,7 @@ Nota metodológica:
 class_weight=""balanced"" mantiene la corrección por desbalance.
 El coste Bayes {neg:2,pos:1} se aplica externamente mediante
 sample_weight.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig_coste.yaml,XGBClassifier_reportado_A_orig_coste_pkl_Marce,reportado,A,orig,coste,asymmetric,XGBoost,,,0.72228,0.6786,0.5477,0.1904,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3493,7 +3356,7 @@ Nota metodológica:
 scale_pos_weight=""auto"" mantiene la corrección por desbalance
 mediante IR=N_neg/N_pos. El coste Bayes {neg:2,pos:1} se aplica
 externamente mediante sample_weight.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_orig_coste.yaml,LSEnsemble_reportado_A_orig_coste_pkl_Marce,reportado,A,orig,coste,asymmetric,LSEnsemble,LogReg,,0.72927,0.6614,0.4577,0.1349,,false,"------------------------------------------------------------------
 LSEnsemble + LogReg - Reportado / A / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3532,7 +3395,7 @@ Reportado / A / orig. Frente a Bayesian MLP, aumenta pD y BA,
 con una pFA algo mayor. El óptimo empírico no está en QC=2:
 class_cost=[2,1] ya introduce el coste Bayes, y QC actúa como
 ajuste adicional del punto operativo. QC=1.15 da el mejor compromiso.
-------------------------------------------------------------------",LogReg,,0.04,0,1.15,1,1,11,2.0,1.0,"[2.0, 1.0]",LogReg,,,,logreg,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",LogReg,,0.04,0,1.15,1,1,11,2.0,1.0,"[2.0, 1.0]",LogReg,,,,logreg,,,,,,,,,,,,,,,,,,,,,,0.02,,balanced,,,false,,,asymmetric_tanh,,400,300,,BCE_logit,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,1,lbfgs,1,asymmetric_tanh,l2,42,,logits,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std.yaml,RandomForestClassifier_reportado_A_std_pkl_Marce,reportado,A,std,,symmetric,RF,,,,0.86042,0.7885,0.0676,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A / std
 Mejor resultado reproducible con pkl de Marce:
@@ -3565,7 +3428,7 @@ algo la falsa alarma, pero pierde detección y no compensa.
 
 Se congela n_estimators=100 como mejor compromiso reproducible para
 Random Forest / Reportado / A / std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std.yaml,LGBMClassifier_reportado_A_std_pkl_Marce,reportado,A,std,,symmetric,LGBM,,,,0.86928,0.8266,0.0880,,false,"------------------------------------------------------------------
 LightGBM - Reportado / A / std
 Mejor resultado reproducible con pkl de Marce:
@@ -3604,7 +3467,7 @@ n_estimators=200 y min_child_samples=40.
 Frente a la configuración indicada por Marce, aumentar n_estimators de
 150 a 200 mejora ligeramente el compromiso final en esta reproducción.
 Se congela como configuración LightGBM para Reportado / A / std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std.yaml,LogisticRegression_reportado_A_std_pkl_Marce,reportado,A,std,,symmetric,LR,,,,0.77903,0.8086,0.2505,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Reportado / A / std
 Mejor resultado reproducible con pkl de Marce:
@@ -3631,7 +3494,7 @@ C=3.0 degrada BA por aumento de pFA, y lbfgs no supera el mejor punto.
 Se da por cerrada la búsqueda de Logistic Regression para
 Reportado / A / std. La discrepancia con la tabla no parece resolverse
 afinando únicamente solver y C.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std.yaml,XGBClassifier_reportado_A_std_pkl_Marce,reportado,A,std,,symmetric,XGBoost,,,,0.86982,0.8182,0.0786,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A / std
 Mejor resultado reproducible con pkl de Marce:
@@ -3682,7 +3545,7 @@ Frente al LightGBM optimizado para Reportado / A / std, XGBoost obtiene
 un BA ligeramente superior gracias a una pFA menor, aunque con un pD
 algo más bajo. Es un punto operativo muy atractivo para reducir carga
 de falsa alarma.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std.yaml,LSEnsemble_reportado_A_std_pkl_Marce,reportado,A,std,,symmetric,LSEnsemble,AMLP,,,0.87037,0.8320,0.0913,,false,"------------------------------------------------------------------
 LSEnsemble AMLP - Reportado / A / std
 Mejor resultado observado con pkl de Marce:
@@ -3732,7 +3595,7 @@ Al tratarse de LSEnsemble con Label Switching y varias repeticiones,
 se conserva la desviación observada en BA. Este resultado debe
 reportarse como mejor punto observado:
 BA=0.87037 ±0.00308, pD=0.8320, pFA=0.0913.
-------------------------------------------------------------------",AMLP,1030,0.15,0.01,1.075,1,1,31,1.0,1.0,"[1.0, 1.0]",AMLP,,,1,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",AMLP,1030,0.15,0.01,1.075,1,1,31,1.0,1.0,"[1.0, 1.0]",AMLP,,,1,,30,tanh,1,0.0,false,lbfgs,2,random,1024,null,0.0,true,10,0.0001,150,150,rmsprop,300,0.003,0.0001,false,,tanh,,false,0.0,true,10,0.0001,,30,150,150,null,,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,2,lbfgs,1,,,,,,false,0.003,300,rmsprop,0.0001,0.0,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std_coste.yaml,RandomForestClassifier_reportado_A_std_coste_pkl_Marce,reportado,A,std,coste,asymmetric,RF,,,0.88514,0.8647,0.8033,0.0740,,false,"------------------------------------------------------------------
 Random Forest - Reportado / A / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3760,7 +3623,7 @@ debajo en B_B por la falsa alarma.
 Nota metodológica:
 Random Forest no tiene scale_pos_weight. En este flujo, la corrección
 por desbalance y el coste Bayes se aplican mediante sample_weight.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std_coste.yaml,LGBMClassifier_reportado_A_std_coste_pkl_Marce,reportado,A,std,coste,asymmetric,LGBM,,,0.88934,0.8688,0.8073,0.0696,,false,"------------------------------------------------------------------
 LightGBM - Reportado / A / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3788,7 +3651,7 @@ Comentario:
 Reproduce prácticamente la tabla Bayes. La búsqueda local no mejora
 este punto: aumentar min_child_samples o cambiar n_estimators a 150/250
 reduce B_B por pérdida de detección o aumento de pFA.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std_coste.yaml,LogisticRegression_reportado_A_std_coste_pkl_Marce,reportado,A,std,coste,asymmetric,LR,,,0.78783,0.7655,0.6985,0.1675,,false,"------------------------------------------------------------------
 Logistic Regression - Reportado / A / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3819,7 +3682,7 @@ bajo no recupera suficiente beneficio.
 Nota metodológica:
 class_weight=""balanced"" mantiene la corrección por desbalance. El coste
 Bayes {neg:2,pos:1} se aplica externamente mediante sample_weight.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std_coste.yaml,XGBClassifier_reportado_A_std_coste_pkl_Marce,reportado,A,std,coste,asymmetric,XGBoost,,,0.89239,0.8702,0.8036,0.0632,,false,"------------------------------------------------------------------
 XGBoost - Reportado / A / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3855,7 +3718,7 @@ pérdida muy pequeña de pD, lo que mejora el beneficio Bayes.
 Nota metodológica:
 scale_pos_weight=""auto"" mantiene la corrección por desbalance. El coste
 Bayes {neg:2,pos:1} se aplica externamente mediante sample_weight.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_A_std_coste.yaml,LSEnsemble_reportado_A_std_coste_pkl_Marce,reportado,A,std,coste,asymmetric,LSEnsemble,CalibratedBooster,xgb,0.89343,0.8639,0.7754,0.0476,,false,"------------------------------------------------------------------
 LSEnsemble - Reportado / A / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -3904,7 +3767,7 @@ Comentario:
 La mejor configuración LSEnsemble usa CalibratedBooster(XGBoost), no
 AMLP. Mejora el B_B de la tabla gracias a una pFA muy baja, aunque con
 menor pD y BA que el XGBoost convencional optimizado.
-------------------------------------------------------------------",CalibratedBooster,,0.315,0,0.84,1,1,31,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,xgb,,1,xgb,tanh,,,1.0,,,0,,30,,0.1,0,51,,2,50,300,,,lbfgs,,auto,0.9,
+------------------------------------------------------------------",CalibratedBooster,,0.315,0,0.84,1,1,31,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,xgb,classification,1,xgb,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,1.0,true,true,0.1,-1,40,200,1,51,42,,-1,2.0,balanced,3000,,l2,42,liblinear,0.0001,gini,null,null,100,1,42,gbtree,1,logloss,0,lossguide,0.1,0,51,2,300,1,42,auto,0.9,hist,xgb,,,,1,,,,classification,,,,,,,,tanh,,,1.0,,,0,,30,,0.1,0,51,,2,50,300,,,lbfgs,,auto,0.9,
 config_reportado_C_orig.yaml,RandomForestClassifier_reportado_C_orig_pkl_Marce,reportado,C,orig,,symmetric,RF,,,,0.53495,0.4515,0.3816,,false,"------------------------------------------------------------------
 Random Forest - Reportado / C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3930,7 +3793,7 @@ Nota:
 En Reportado / C / orig, las prestaciones de la tabla son muy bajas
 para todos los modelos, por lo que el contexto aislado aporta poca
 capacidad discriminativa. Este RF se congela como variante conservadora.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig.yaml,LGBMClassifier_reportado_C_orig_pkl_Marce,reportado,C,orig,,symmetric,LGBM,,,,0.53527,0.4690,0.3985,,false,"------------------------------------------------------------------
 LightGBM - Reportado / C / orig
 Resultado reproducible con pkl de Marce:
@@ -3959,7 +3822,7 @@ Reportado / C / orig muestra prestaciones muy bajas en todos los
 modelos de la tabla. El contexto aislado parece aportar poca capacidad
 discriminativa para este problema. Esta configuración se congela como
 variante conservadora de LightGBM para C/orig.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig.yaml,LogisticRegression_reportado_C_orig_pkl_Marce,reportado,C,orig,,symmetric,LR,,,,0.53322,0.5063,0.4399,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Reportado / C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -3985,7 +3848,7 @@ En Reportado / C / orig, las prestaciones son bajas para todos los
 modelos de la tabla, por lo que este resultado debe interpretarse como
 un ajuste razonable de un bloque de contexto débil, no como un modelo
 fuerte por sí solo.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig.yaml,XGBClassifier_reportado_C_orig_pkl_Marce,reportado,C,orig,,symmetric,XGBoost,,,,0.53462,0.4760,0.4067,,false,"------------------------------------------------------------------
 XGBoost - Reportado / C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -4014,7 +3877,7 @@ configuraciones aumentan BA principalmente por reducción de pFA.
 En Reportado / C / orig, el contexto aislado muestra prestaciones
 bajas para todos los modelos. Esta configuración se congela como
 mejor XGBoost reproducible para este bloque.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig.yaml,LSEnsemble_LR_reportado_C_orig_pkl_Marce,reportado,C,orig,,symmetric,LSEnsemble,LogReg,,,0.53392,0.4487,0.3809,,false,"------------------------------------------------------------------
 LSEnsemble + LogReg - Reportado / C / orig
 Mejor resultado reproducible con pkl de Marce:
@@ -4072,7 +3935,7 @@ En Reportado / C / orig, el contexto aislado muestra prestaciones
 bajas para todos los modelos. Esta configuración se conserva como
 mejor LSEnsemble reproducible observado para este bloque, aunque el
 mejor clásico por BA sigue siendo LGBM.
-------------------------------------------------------------------",LogReg,6,0.1,0,0.875,1,1,31,1.0,1.0,"[1.0, 1.0]",LogReg,,,1,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",LogReg,6,0.1,0,0.875,1,1,31,1.0,1.0,"[1.0, 1.0]",LogReg,,,1,,,,,,,,,,,,,,,,,,,,,,,100,,balanced,,,false,,,asymmetric_tanh,,400,300,,BCE_logit,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,1,lbfgs,1,asymmetric_tanh,l2,42,,logits,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig_coste.yaml,RandomForestClassifier_reportado_C_orig_coste_pkl_Marce,reportado,C,orig,coste,asymmetric,RF,,,0.67030,0.5084,0.0226,0.0059,,false,"------------------------------------------------------------------
 Random Forest - Reportado / C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4089,7 +3952,7 @@ Comentario:
 Resultado muy cercano a la tabla. El contexto aislado C apenas aporta
 señal discriminativa en Reportado: BA queda cerca de 0.5 y pD es muy
 baja. No se justifica una optimización amplia.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig_coste.yaml,LGBMClassifier_reportado_C_orig_coste_pkl_Marce,reportado,C,orig,coste,asymmetric,LGBM,,,0.67040,0.5084,0.0224,0.0056,,false,"------------------------------------------------------------------
 LightGBM - Reportado / C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4106,7 +3969,7 @@ Comentario:
 Reproduce prácticamente la tabla Bayes. El mejor punto usa árboles muy
 simples y min_child_samples alto, lo que mantiene pFA baja. C-only sigue
 siendo un caso casi trivial en Reportado.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig_coste.yaml,LogisticRegression_reportado_C_orig_coste_pkl_Marce,reportado,C,orig,coste,asymmetric,LR,,,0.66695,0.5005,0.0010,0.0001,,false,"------------------------------------------------------------------
 Logistic Regression - Reportado / C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4123,7 +3986,7 @@ Comentario:
 Reproduce exactamente la tabla. El modelo predice casi siempre la
 clase negativa, por lo que el beneficio queda cerca del clasificador
 trivial bajo coste Bayes. No merece una optimización adicional.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig_coste.yaml,XGBClassifier_reportado_C_orig_coste_pkl_Marce,reportado,C,orig,coste,asymmetric,XGBoost,,,0.67158,0.5096,0.0237,0.0045,,false,"------------------------------------------------------------------
 XGBoost - Reportado / C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4151,7 +4014,7 @@ Comentario:
 Resultado muy cercano a la tabla. Aumenta ligeramente pD y BA, pero
 también pFA; por eso B_B queda apenas por debajo. C-only sigue siendo
 una ablación de baja señal, con BA cercana a 0.5.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_orig_coste.yaml,LSEnsemble_reportado_C_orig_coste_pkl_Marce,reportado,C,orig,coste,asymmetric,LSEnsemble,AMLP,,0.67165,0.5097,0.0237,0.0044,,false,"------------------------------------------------------------------
 LSEnsemble - Reportado / C / orig / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4200,7 +4063,7 @@ del mejor XGBoost convencional en C/orig. La mejora es marginal y el
 bloque C-only sigue mostrando señal muy débil: BA cercana a 0.5 y pD
 muy baja. AMLP queda como alternativa más conservadora, pero por debajo
 en B_B y detección.
-------------------------------------------------------------------",CalibratedBooster,,0.15,0.05,0.4,1,1,11,2.0,1.0,"[2.0, 1.0]",AMLP,xgb,,,xgb,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",AMLP,,0.15,0.05,0.4,1,1,11,2.0,1.0,"[2.0, 1.0]",AMLP,xgb,,,xgb,30,tanh,1,0.0,false,lbfgs,1,random,1024,null,0.0,true,10,0.0001,150,150,rmsprop,300,0.003,0.0001,false,,tanh,,false,0.0,true,10,0.0001,,30,150,150,null,,random,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1024,1,lbfgs,1,,,,,,false,0.003,300,rmsprop,0.0001,0.0,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std.yaml,RandomForestClassifier_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,RF,,,,0.51509,0.1789,0.1488,,false,"------------------------------------------------------------------
 Random Forest - Reportado / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -4219,7 +4082,7 @@ Comentario:
 Reproduce prácticamente la referencia RF / C / std de la tabla.
 Mantiene el mismo punto operativo, con diferencias despreciables en
 BA, pD y pFA. Se congela como configuración final RF para este bloque.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std.yaml,LGBMClassifier_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,LGBM,,,,0.51841,0.2324,0.1956,,false,"------------------------------------------------------------------
 LightGBM - Reportado / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -4243,7 +4106,7 @@ menor pD y menor pFA. Queda ligeramente por debajo en BA, pero dentro
 de un margen pequeño. En Reportado / C / std, el contexto aislado
 ofrece prestaciones bajas para todos los modelos, por lo que no se
 justifica una búsqueda más amplia.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std.yaml,LogisticRegression_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,LR,,,,0.50564,0.4051,0.3938,,false,"------------------------------------------------------------------
 Logistic Regression L2 - Reportado / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -4264,7 +4127,7 @@ Comentario:
 Reproduce prácticamente la referencia LR / C / std de la tabla.
 Mantiene el mismo punto operativo, con diferencias despreciables en
 BA, pD y pFA. Se congela como configuración final LR para este bloque.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std.yaml,XGBClassifier_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,XGBoost,,,,0.51619,0.2280,0.1956,,false,"------------------------------------------------------------------
 XGBoost - Reportado / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -4289,7 +4152,7 @@ menor pD y menor pFA. Queda ligeramente por debajo en BA. El barrido
 local mejora la configuración inicial, pero no alcanza el punto de
 tabla; no se recomienda seguir ampliando la búsqueda en un bloque de
 contexto aislado con capacidad discriminativa limitada.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std.yaml,LSEnsemble_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,0.51883,0.4770,0.4394,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(LGBM) - Reportado / C / std
 Mejor resultado reproducible con pkl de Marce:
@@ -4349,8 +4212,8 @@ bloque débil. Este LSEnsemble se documenta como mejor configuración
 LSE observada para C/std porque mejora la detección y mantiene BA por
 encima de los modelos base salvo LightGBM de tabla, aunque no debe
 interpretarse como un modelo fuerte por sí solo.
-------------------------------------------------------------------",CalibratedBooster,6,0,0,1,1,1,11,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,classification,1,lgbm,,,gbdt,0.8,,true,,,,true,0.1,4,,50,,,100,,11,,,,0.8,
-config_reportado_C_std.yaml,LSEnsemble_LR_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,,,,missing_metrics,false,,CalibratedBooster,,,,,,,,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,,,lgbm,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",CalibratedBooster,6,0,0,1,1,1,11,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,classification,1,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,0.8,,true,,,,true,0.1,4,,50,,,100,,11,,,,0.8,
+config_reportado_C_std.yaml,LSEnsemble_LR_reportado_C_std_pkl_Marce,reportado,C,std,,symmetric,LSEnsemble,CalibratedBooster,lgbm,,,,,missing_metrics,false,,CalibratedBooster,,,,,,,,1.0,1.0,"[1.0, 1.0]",CalibratedBooster,lgbm,classification,1,lgbm,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,0.8,true,true,0.1,4,50,100,1,11,,0.8,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,15,8,50,1,42,gbtree,0.8,logloss,,,0.05,2,,,100,1,42,auto,1.0,hist,lgbm,,,,1,,,,classification,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std_coste.yaml,RandomForestClassifier_reportado_C_std_costes_pkl_Marce,reportado,C,std,coste,asymmetric,RF,,,0.67162,0.5095,0.0230,0.0041,,false,"------------------------------------------------------------------
 Random Forest - Reportado / C / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4373,7 +4236,7 @@ La configuración optimizada es más conservadora que la heredada de
 costes simétricos. Reduce mucho pFA, con una pequeña pérdida de pD,
 y queda muy cerca de la tabla Bayes. C-only sigue siendo una ablación
 de baja señal, con BA cercana a 0.5.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std_coste.yaml,LGBMClassifier_reportado_C_std_coste_pkl_Marce,reportado,C,std,coste,asymmetric,LGBM,,,0.67127,0.5095,0.0240,0.0051,,false,"------------------------------------------------------------------
 LightGBM - Reportado / C / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4399,7 +4262,7 @@ Comentario:
 Reproduce prácticamente la tabla Bayes. Frente a la configuración
 heredada de costes simétricos, reduce mucho la pFA, con pérdida
 moderada de pD. C-only sigue siendo una ablación de baja señal.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std_coste.yaml,LogisticRegression_reportado_C_std_coste_pkl_Marce,reportado,C,std,coste,asymmetric,LR,,,0.66667,0.5000,0.0000,0.0000,,false,"------------------------------------------------------------------
 Logistic Regression - Reportado / C / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4422,7 +4285,7 @@ Comentario:
 Reproduce exactamente la tabla Bayes. El modelo queda en el clasificador
 trivial negativo para todos los valores de C probados, por lo que no se
 justifica optimización adicional en LogReg para C/std.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std_coste.yaml,XGBClassifier_reportado_C_std_coste_pkl_Marce,reportado,C,std,coste,asymmetric,XGBoost,,,0.67219,0.5104,0.0250,0.0042,,false,"------------------------------------------------------------------
 XGBoost - Reportado / C / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4452,7 +4315,7 @@ Es el mejor convencional reproducido en C/std. La configuración es
 mucho más conservadora que la heredada de costes simétricos: reduce
 sustancialmente pFA y mantiene pD casi igual. Aun así, C-only conserva
 una señal muy débil, con BA próxima a 0.5.
-------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+------------------------------------------------------------------",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 config_reportado_C_std_coste.yaml,LSEnsemble_LR_reportado_C_std_pkl_Marce,reportado,C,std,coste,asymmetric,LSEnsemble,CalibratedBooster,xgb,0.67219,0.5104,0.0250,0.0042,,false,"------------------------------------------------------------------
 LSEnsemble + CalibratedBooster(XGBoost) - Reportado / C / std / Bayes costs
 Coste: reportado = {neg: 2, pos: 1}
@@ -4495,4 +4358,4 @@ representativa. Hay otras configuraciones del barrido con las mismas
 prestaciones redondeadas, lo que indica baja sensibilidad de LSE en
 este bloque C-only. La señal sigue siendo muy débil: BA cercana a 0.5
 y pD muy baja.
-------------------------------------------------------------------",CalibratedBooster,,0.02,0.01,0.85,1,1,11,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,xgb,regression,,xgb,,,,0.8,,,,,,,0.05,1,,,2,,40,,,,,auto,1.0,
+------------------------------------------------------------------",CalibratedBooster,,0.02,0.01,0.85,1,1,11,2.0,1.0,"[2.0, 1.0]",CalibratedBooster,xgb,regression,2,xgb,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,gbdt,0.8,true,true,0.1,4,50,100,1,11,,0.8,-1,0.0013,balanced,3000,1,l2,42,lbfgs,0.0001,gini,15,8,50,1,42,gbtree,0.8,logloss,,,0.05,1,,2,40,1,42,auto,1.0,hist,xgb,,,,2,,,,regression,,,,,,,,,,,0.8,,,,,,,0.05,1,,,2,,40,,,,,auto,1.0,

@@ -7,10 +7,16 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import yaml
+
 
 CANONICAL_RE = re.compile(
     r"^config_(escalada|reportado)_(A_C|A|C)_(orig|std)(_(coste|costes|AMLP))?\.yaml$"
 )
+
+EXCLUDED_PERFORMANCE_YAMLS = {
+    "config_escalada_A_orig_AMLP.yaml",
+}
 
 LSE_CONFIG_KEYS = [
     "base_learner",
@@ -24,6 +30,33 @@ LSE_CONFIG_KEYS = [
 ]
 
 BASELEARNER_KEYS = ["model_type", "task", "output_act"]
+
+AMLP_FIXED_KEYS = [
+    "hidden_size",
+    "activation_fn",
+    "output_act",
+    "drop_out",
+    "debug",
+    "optim",
+    "n_epoch",
+    "mode",
+    "n_batch",
+    "learning_rate",
+    "weight_decay",
+    "early_stopping",
+    "es_patience",
+    "es_tol",
+    "lbfgs_max_iter",
+    "lbfgs_max_eval",
+]
+
+AMLP_WARM_START_FIXED_KEYS = [
+    "optim",
+    "n_epoch",
+    "learning_rate",
+    "weight_decay",
+    "debug",
+]
 
 NEW_FIXED_COLUMNS = [
     "lse_base_learner",
@@ -42,6 +75,27 @@ NEW_FIXED_COLUMNS = [
     "baselearner_task",
     "baselearner_output_act",
     "calibrated_inner_model_name",
+    "amlp_hidden_size",
+    "amlp_activation_fn",
+    "amlp_output_act",
+    "amlp_drop_out",
+    "amlp_debug",
+    "amlp_optim",
+    "amlp_n_epoch",
+    "amlp_mode",
+    "amlp_n_batch",
+    "amlp_learning_rate",
+    "amlp_weight_decay",
+    "amlp_early_stopping",
+    "amlp_es_patience",
+    "amlp_es_tol",
+    "amlp_lbfgs_max_iter",
+    "amlp_lbfgs_max_eval",
+    "amlp_warm_start_optim",
+    "amlp_warm_start_n_epoch",
+    "amlp_warm_start_learning_rate",
+    "amlp_warm_start_weight_decay",
+    "amlp_warm_start_debug",
 ]
 
 
@@ -245,6 +299,149 @@ def parse_key_value_line(line):
     return match.group(1), parse_scalar_value(match.group(2))
 
 
+def find_balanced_braces(text, start):
+    """Return the balanced brace expression starting at start, if present."""
+    depth = 0
+    in_string = None
+    escaped = False
+    for idx in range(start, len(text)):
+        char = text[idx]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == in_string:
+                in_string = None
+            continue
+        if char in ("'", '"'):
+            in_string = char
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:idx + 1]
+    return ""
+
+
+def parse_mapping_text(text):
+    """Parse a Python-like or YAML mapping without using eval."""
+    if not text:
+        return {}
+    try:
+        parsed = ast.literal_eval(text)
+        return parsed if isinstance(parsed, dict) else {}
+    except (SyntaxError, ValueError):
+        pass
+    try:
+        parsed = yaml.safe_load(text)
+        return parsed if isinstance(parsed, dict) else {}
+    except yaml.YAMLError:
+        return {}
+
+
+def extract_indented_yaml_block(text, key):
+    """Extract an indented YAML block for a mapping key."""
+    lines = text.splitlines()
+    for idx, line in enumerate(lines):
+        if not re.match(r"^\s*" + re.escape(key) + r"\s*:\s*(#.*)?$", line):
+            continue
+        base_indent = line_indent(line)
+        captured = [line]
+        for child in lines[idx + 1:]:
+            if child.strip() and line_indent(child) <= base_indent:
+                break
+            captured.append(child)
+        try:
+            parsed = yaml.safe_load("\n".join(captured))
+        except yaml.YAMLError:
+            return {}
+        if isinstance(parsed, dict) and isinstance(parsed.get(key), dict):
+            return parsed[key]
+    return {}
+
+
+def extract_active_base_learner_config(text):
+    """Extract active_base_learner_config from YAML or Python-like text."""
+    marker = "active_base_learner_config"
+    marker_idx = text.find(marker)
+    if marker_idx == -1:
+        return {}
+
+    colon_idx = text.find(":", marker_idx)
+    if colon_idx == -1:
+        return {}
+
+    remainder = text[colon_idx + 1:].lstrip()
+    if remainder.startswith("{"):
+        mapping_text = find_balanced_braces(remainder, 0)
+        return parse_mapping_text(mapping_text)
+
+    return extract_indented_yaml_block(text, marker)
+
+
+def parse_model_block_yaml(block):
+    """Parse one YAML model block in a tolerant way."""
+    try:
+        parsed = yaml.safe_load(block)
+    except yaml.YAMLError:
+        return {}
+    if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
+        return parsed[0]
+    if isinstance(parsed, dict):
+        return parsed
+    return {}
+
+
+def extract_params_from_model_block(block):
+    """Extract params from the active YAML model block."""
+    parsed = parse_model_block_yaml(block)
+    params = parsed.get("params", {}) if isinstance(parsed, dict) else {}
+    return params if isinstance(params, dict) else {}
+
+
+def extract_active_base_learner_from_model_block(block):
+    """Extract params.base_learner from the active YAML model block."""
+    params = extract_params_from_model_block(block)
+    value = params.get("base_learner", "")
+    return str(value) if value else ""
+
+
+def extract_active_base_learner_config_from_model_block(block, base_learner):
+    """Extract params.base_learner_configs[base_learner] from the YAML model block."""
+    params = extract_params_from_model_block(block)
+    configs = params.get("base_learner_configs", {})
+    if not isinstance(configs, dict):
+        return {}
+    active_config = configs.get(base_learner, {})
+    return active_config if isinstance(active_config, dict) else {}
+
+
+def flatten_mapping(mapping, prefix=""):
+    """Flatten nested dictionaries using underscore-separated keys."""
+    flattened = {}
+    if not isinstance(mapping, dict):
+        return flattened
+    for key, value in mapping.items():
+        if key == "class_cost":
+            continue
+        flat_key = f"{prefix}_{key}" if prefix else str(key)
+        if isinstance(value, dict):
+            flattened.update(flatten_mapping(value, flat_key))
+        else:
+            flattened[flat_key] = value
+    return flattened
+
+
+def build_baselearner_config_columns(active_config):
+    """Build generic baselearner_config_* columns from an active base learner config."""
+    extra = {}
+    for key, value in flatten_mapping(active_config).items():
+        extra[f"baselearner_config_{key}"] = format_csv_value(value)
+    return extra
+
+
 def detect_comment_section(line):
     """Detect high-level sections inside model comment blocks."""
     stripped = line.strip()
@@ -254,6 +451,8 @@ def detect_comment_section(line):
         return None, None
     if "costes usados" in lowered or "costs used" in lowered:
         return "costs", None
+    if re.match(r"(?i)^warm\s+start\s+AMLP\s*:", stripped):
+        return "amlp_warm_start", None
 
     inner_match = re.match(
         r"(?i)^base\s+(xgboost|xgb|randomforest|rf|lightgbm|lgbm|logreg|logisticregression)\s*:",
@@ -285,6 +484,8 @@ def extract_lse_structured_comment(comment):
         "costs": {},
         "baselearner": {},
         "inner": {},
+        "amlp": {},
+        "amlp_warm_start": {},
         "baselearner_type": "",
         "inner_model_name": "",
         "inner_header": "",
@@ -322,6 +523,17 @@ def extract_lse_structured_comment(comment):
 
         if current_section == "inner":
             sections["inner"][key] = value
+            continue
+
+        if current_section == "amlp_warm_start":
+            sections["amlp_warm_start"][key] = value
+            continue
+
+        if (
+            current_section == "baselearner"
+            and str(sections["baselearner_type"]).lower() == "amlp"
+        ) or key in AMLP_FIXED_KEYS:
+            sections["amlp"][key] = value
             continue
 
         if current_section == "baselearner" and sections["baselearner"].get("model_type"):
@@ -372,6 +584,65 @@ def build_structured_columns(row, structured, problem, cost_mode):
     if row.get("base_learner") == "CalibratedBooster":
         for key, value in inner.items():
             extra[f"calibrated_inner_{key}"] = format_csv_value(value)
+
+    return extra
+
+
+def merge_calibrated_active_config(structured, active_config):
+    """Merge active CalibratedBooster config into structured data."""
+    if not isinstance(active_config, dict):
+        return
+
+    model_params = active_config.get("model_params")
+    for key in BASELEARNER_KEYS:
+        if key in active_config:
+            structured["baselearner"][key] = active_config[key]
+    if active_config.get("model_type"):
+        structured["inner_model_name"] = canonical_inner_model_name(active_config.get("model_type"))
+    if isinstance(model_params, dict):
+        structured["inner"] = dict(model_params)
+
+
+def merge_amlp_active_config(structured, active_config, prefer_active=False):
+    """Merge active AMLP config into structured data."""
+    if not isinstance(active_config, dict):
+        return
+
+    warm_start = active_config.get("warm_start")
+    if prefer_active:
+        structured["amlp"] = {}
+        structured["amlp_warm_start"] = {}
+
+    for key, value in active_config.items():
+        if key in ("class_cost", "warm_start"):
+            continue
+        if prefer_active:
+            structured["amlp"][key] = value
+        else:
+            structured["amlp"].setdefault(key, value)
+
+    if isinstance(warm_start, dict):
+        for key, value in warm_start.items():
+            if prefer_active:
+                structured["amlp_warm_start"][key] = value
+            else:
+                structured["amlp_warm_start"].setdefault(key, value)
+
+
+def build_amlp_columns(structured):
+    """Build AMLP-specific CSV columns, including dynamic keys."""
+    extra = {}
+    for key in AMLP_FIXED_KEYS:
+        extra[f"amlp_{key}"] = format_csv_value(structured["amlp"].get(key, ""))
+    for key in AMLP_WARM_START_FIXED_KEYS:
+        extra[f"amlp_warm_start_{key}"] = format_csv_value(
+            structured["amlp_warm_start"].get(key, "")
+        )
+
+    for key, value in structured["amlp"].items():
+        extra.setdefault(f"amlp_{key}", format_csv_value(value))
+    for key, value in structured["amlp_warm_start"].items():
+        extra.setdefault(f"amlp_warm_start_{key}", format_csv_value(value))
 
     return extra
 
@@ -434,6 +705,35 @@ def print_summary(row):
     print("Mejor configuración del base learner")
     print("-" * 80)
     print(f"Base learner {row.get('baselearner_type', '')}:")
+    if row.get("base_learner") == "AMLP":
+        for key in AMLP_FIXED_KEYS:
+            print(f"{key}: {row.get('amlp_' + key, '')}")
+        warm_columns = [
+            "amlp_warm_start_" + key for key in AMLP_WARM_START_FIXED_KEYS
+            if row.get("amlp_warm_start_" + key, "") != ""
+        ]
+        if warm_columns:
+            print()
+            print("Warm start AMLP")
+            print("-" * 80)
+            for column in warm_columns:
+                print(f"{column.replace('amlp_warm_start_', '')}: {row.get(column, '')}")
+        return
+
+    if row.get("base_learner") != "CalibratedBooster":
+        config_columns = sorted(
+            column for column in row
+            if column.startswith("baselearner_config_") and row.get(column, "") != ""
+        )
+        if config_columns:
+            print()
+            print("Configuración activa del base learner")
+            print("-" * 80)
+            print(f"Base learner {row.get('base_learner', '')}:")
+            for column in config_columns:
+                print(f"{column.replace('baselearner_config_', '')}: {row.get(column, '')}")
+        return
+
     print(f"model_type: {row.get('baselearner_model_type', '')}")
     print(f"task: {row.get('baselearner_task', '')}")
     print(f"output_act: {row.get('baselearner_output_act', '')}")
@@ -545,6 +845,11 @@ parser.add_argument(
     default="",
     help="Optional query: problem,feature_set,label_mode,cost_mode,model_family",
 )
+parser.add_argument(
+    "--include-excluded",
+    action="store_true",
+    help="Include technical YAMLs excluded from the default performance inventory.",
+)
 args = parser.parse_args()
 
 input_dir = Path(args.input_dir)
@@ -558,6 +863,10 @@ if not input_dir.exists():
     raise SystemExit(f"Input directory not found: {input_dir}")
 
 for path in sorted(input_dir.glob("*.yaml")):
+    if path.name in EXCLUDED_PERFORMANCE_YAMLS and not args.include_excluded:
+        print(f"Skipping excluded YAML: {path.name}")
+        continue
+
     parsed = parse_yaml_name(path.name)
     if not parsed:
         continue
@@ -584,7 +893,9 @@ for path in sorted(input_dir.glob("*.yaml")):
         lse_base_model = ""
         warning = ""
         if model_family == "LSEnsemble":
-            base_learner = extract_lse_base_learner(block, comment)
+            base_learner = extract_active_base_learner_from_model_block(block)
+            if not base_learner:
+                base_learner = extract_lse_base_learner(block, comment)
             lse_base_model = extract_lse_base_model(block, comment, base_learner)
             base_learner, lse_base_model = infer_lse_from_name_or_comment(
                 model_name, comment, base_learner, lse_base_model
@@ -621,7 +932,22 @@ for path in sorted(input_dir.glob("*.yaml")):
 
         if model_family == "LSEnsemble":
             structured = extract_lse_structured_comment(comment)
+            if base_learner:
+                structured["lse"]["base_learner"] = base_learner
+                structured["baselearner_type"] = base_learner
+            active_config = extract_active_base_learner_config_from_model_block(block, base_learner)
+            if base_learner == "AMLP":
+                if active_config:
+                    merge_amlp_active_config(structured, active_config, prefer_active=True)
+                else:
+                    active_config = extract_active_base_learner_config(comment) or extract_active_base_learner_config(block)
+                    merge_amlp_active_config(structured, active_config)
+            elif base_learner == "CalibratedBooster" and active_config:
+                merge_calibrated_active_config(structured, active_config)
             structured_columns = build_structured_columns(row, structured, problem, cost_mode)
+            structured_columns.update(build_baselearner_config_columns(active_config))
+            if base_learner == "AMLP":
+                structured_columns.update(build_amlp_columns(structured))
         else:
             structured_columns = {
                 column: "" for column in NEW_FIXED_COLUMNS
@@ -630,6 +956,10 @@ for path in sorted(input_dir.glob("*.yaml")):
         for column, value in structured_columns.items():
             row[column] = value
             if column.startswith("calibrated_inner_") and column not in dynamic_columns:
+                dynamic_columns.append(column)
+            if column.startswith("amlp_") and column not in NEW_FIXED_COLUMNS and column not in dynamic_columns:
+                dynamic_columns.append(column)
+            if column.startswith("baselearner_config_") and column not in dynamic_columns:
                 dynamic_columns.append(column)
 
         rows.append(row)
