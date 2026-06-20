@@ -1,0 +1,792 @@
+# config/config_20251121.yaml
+session:
+  date: "20251121-172455"
+  verbose: true
+
+paths:
+  data_raw: "data/interim/raw/dataset_2025_febrero.csv"
+  weights: "sample_weight_dinamic_expertise"
+  model_root: "models/uc3m_model/"
+  subversion: "20251121-172455"
+
+data:
+  labels:                            # o ["escalada", "reportado"]
+    - escalada
+  timestamp_col: "@timestamp0"
+  time_format: "%Y-%m-%d %H:%M:%S"
+  months_train: 12
+  months_val: 0        # null / 0 -> NO validation split (keeps old behavior)
+  months_test: 4
+  date_ref: "last"                    # o "2025-09-30"
+
+preprocessing:
+  drop_titulo: ["lucia", "cert-eu"]
+  projects_drop: ["insta", "onodajunjiro", "savonlinna", "savonlinna_pre"]
+  uniform:
+    enabled: false # true # 
+    mode: "dynamic"
+    weight_positive: 1
+
+  feature_selection:
+    alarm_features: true   # ← características estáticas del evento (título, severidad, AlertLevel, etc.)
+    context_features: false # ← solo las estadísticas contextuales (ctx_*)
+  contextual:
+      # Activa o desactiva completamente el cálculo de features contextuales.
+    enabled: false
+      # Ventana de tiempo principal para todas las estadísticas rodantes (rolling stats).
+      # Ejemplos: "60min", "1h", "30min", etc.
+    window: "6h"   # "30min" # "1h" # "30min" 
+    rolling_closed:
+      count_stats: "left"          # "left": para conteos y estadísticas de carga (evita leakage)
+      interarrival_stats: "left"   # "both" # "right" #   # "right": para interarrival (necesita timestamp actual)
+      # -------------------------------------------------------------------------
+      # ENTITY-SPECIFIC STATS (Configuración leída por 'stats_cfg' en el código)
+      #
+      # Configuración optimizada para generar las 20 features contextuales más consistentes
+      # y predictivas para la etiqueta "escalada", según análisis de correlación point-biserial.
+      # -------------------------------------------------------------------------
+
+    tramitador_stats:
+      enabled: true
+
+        # Conteos: alarm_count, count_mean, count_median, count_max, count_min, count_std
+      count: []   #   ["count", "mean", "std", "median", "max", "min"]
+
+        # Interarrivals: interarrival_mean, interarrival_min, interarrival_median, interarrival_std, interarrival_max
+      interarrival: ["mean", "median", "min", "std", "max", "count"]   # ["mean", "std", "median", "min", "max"]
+
+      include_severity: false   # true # 
+        # Separate transformations
+      log_transform_counts: true   # false # 
+      log_transform_interarrivals: false   # true #  # true para replicar versión antigua; false para metodología más clara
+
+    proyecto_stats:
+      enabled: false   # true # 
+
+        # Conteos: alarm_count, count_mean, count_median, count_max, count_min
+      count: []   # ["count", "mean", "std", "median", "max", "min"]
+
+        # Interarrivals: interarrival_min, interarrival_mean, interarrival_median, interarrival_std, interarrival_max
+      interarrival: ["mean", "max", "min", "std", "median"]   # ["mean", "std", "median", "min", "max"]
+
+      include_severity: false
+
+        # Separate transformations
+      log_transform_counts: true
+      log_transform_interarrivals: false     # true para replicar versión antigua; false para metodología más clara
+
+
+    soc_stats:
+      enabled: false   # true # 
+
+        # Solo alarm_count (la única con señal débil pero consistente)
+      count: ["count", "mean", "max", "min", "std", "median"]   # ["count", "mean", "std", "median", "max", "min"] # ["count"]
+
+        # Interarrivals: interarrival_mean, interarrival_min
+      interarrival: []   # ["mean", "min"]
+
+      include_severity: false
+
+        # Separate transformations
+      log_transform_counts: true
+      log_transform_interarrivals: false     # true para replicar versión antigua; false para metodología más clara
+      # -------------------------------------------------------------------------
+      # Extra features (Configuración leída por 'extra_cfg' en el código)
+      # 
+      # Flags que controlan funcionalidades complementarias (no estadísticas base).
+      # -------------------------------------------------------------------------
+    extra_features:
+        # Parámetro opcional: Límite superior (clipping) para el tiempo de inter-llegada en segundos.
+      max_interarrival_s: 21600   # null # 3600 # (1 horas)
+      multiscale_windows:
+          # Si calcular conteos en ventanas corta y larga (y su ratio).
+        enabled: false
+          # Ventana corta
+        short: "30min"   # "15min" NO OK # 
+          # Ventana larga
+        long: "4h"   # "2h" NO OK # 
+
+     # -------------------------------------------------------------------------
+     # Reducción y selección de contextual features
+     # -------------------------------------------------------------------------
+    feature_selection:
+      enabled: false                           # Activar/desactivar toda la selección
+      correlation_reduction:                   # Reducción por correlación (siempre recomendada)
+        enabled: true
+        threshold: 0.8                         # Correlación absoluta > este valor → eliminar una
+      permutation_selection:                   # Selección basada en permutation importance (CSV externo)
+        enabled: true
+        csv_filename_pattern: "top_context_features_permutation_{label}_{window}_{entities}_CTXONLY.csv"    # Patrón para buscar el CSV
+        method: "threshold"                    # "threshold" o "top_k"
+        threshold: 0.001                       # importance_mean > este valor
+        top_k: 50                              # Alternativa si method = "top_k"
+
+encoding:
+  binary_type: "PlusMinusOne"
+  # --- OPCIONES DE NORMALIZACIÓN ---
+  # "Standard"       -> COMPATIBILIDAD: Solo escala variables numéricas (AlertLevel/Contexto). NLP y OHE se mantienen crudos.
+  # "Global_Standard" -> RECOMENDADO A+C: Escala TODO el vector final (1046 variables) a media 0 y varianza 1.
+  # "Global_MaxAbs"   -> RECOMENDADO A+C: Escala TODO el vector al rango [-1, 1] sin romper la estructura de ceros (ideal para OHE + NLP).
+  # "Global_MinMax"   -> Escala TODO el vector al rango [0, 1]. # MinMaxOne
+  # "None"            -> SIN ESCALADO: Mantiene los valores originales (crudos) de todas las variables.
+  normalization: "Standard"  # "Global_Standard" # "None" #  "Global_MinMaxOne" # 
+  nlp_encoders: ["CNNmulti512", "SWIVEL20"]
+  bincat_dict: {"schedule_L1": "24x7"}
+
+features:
+  binary: ["schedule_L1", "srcip_exists", "dstip_exists", "srcip_public", "dstip_public"]
+  numeric: ["AlertLevel"]
+  categorical: ["proyecto", "severidad", "srccountry", "dstcountry", "user_str", "protocol_str", "status_str", "use_case_id"]
+  nlp:
+    - ["titulo_investigacion", "use_case_name", "url_str", "id_str"]
+    - ["extra_data_str", "action_str", "fuente"]
+    - ["alert_name"]
+
+training:
+  n_simus: 3                     # Number of repeated fits per hyperparameter configuration
+  model_selection: "conf"        # "conf" = choose by mean benefit across simulations; "ind" = choose by best single run
+  final_refit: false             # If true, retrain the best configuration after model selection. If false, reuse the best trained model when it is safe to do so.
+  parallelize_configs: false     # Legacy compatibility flag. Prefer training.execution.mode for new runs.
+  parallel_jobs: 1               # Legacy compatibility value. Prefer training.execution.config_jobs for new runs.
+
+  # -------------------------------------------------------------------------
+  # Resource policy
+  # -------------------------------------------------------------------------
+  # device:
+  #   auto  -> CUDA when available, otherwise CPU. With allow_mps=false, Mac
+  #            Studio / Apple Silicon resolves to CPU during local development.
+  #   cpu   -> force CPU.
+  #   cuda  -> use the default CUDA GPU if available, otherwise fall back to CPU.
+  #   cuda:0 / cuda:1 -> select a specific CUDA GPU when available.
+  #
+  # Thread settings:
+  #   auto chooses a conservative value from detected physical cores.
+  #   For AMLP/DAMLP on CUDA, keep BLAS/OMP threads low to avoid CPU oversubscription.
+  #
+  # n_jobs defaults:
+  #   resources.sklearn_n_jobs and resources.tree_n_jobs are injected only when
+  #   the model YAML does not explicitly set n_jobs and the constructor accepts it.
+  #   Explicit model n_jobs wins.
+  # -------------------------------------------------------------------------
+  # Minimal CPU sequential configuration
+  # -------------------------------------------------------------------------
+  # Use this profile when you want the historical/simple execution mode:
+  #
+  #   - Force CPU execution.
+  #   - Evaluate one hyperparameter configuration at a time.
+  #   - Run all n_simus repetitions sequentially inside each configuration.
+  #   - Do not use joblib parallelism.
+  #   - Do not inject global n_jobs into custom estimators.
+  #
+  # Minimal required settings:
+  #
+  #   resources.device: cpu
+  #   resources.sklearn_n_jobs: null
+  #   resources.tree_n_jobs: null
+  #   execution.mode: sequential
+  #   execution.parallelize_configs: false
+  #   execution.config_jobs: 1
+  #   execution.parallelize_simus: false
+  #   execution.sim_jobs: 1
+  #
+  # Equivalent execution pattern:
+  #
+  #   for each hyperparameter configuration:
+  #       for each simulation in n_simus:
+  #           fit model
+  #           predict
+  #           compute BayesBenefit, BA, pD and pFA
+  #
+  # This mode is recommended for debugging, reproducibility checks, and for
+  # comparing CPU vs CUDA behaviour without introducing parallel execution
+  # effects.
+
+  resources:
+    device: cpu
+    allow_mps: false
+    torch_num_threads: auto
+    omp_num_threads: 1
+    mkl_num_threads: 1
+    openblas_num_threads: 1
+    numexpr_num_threads: 1
+    sklearn_n_jobs: null
+    tree_n_jobs: null
+    set_environment_threads: true
+    log_cuda_memory: false
+
+  # -------------------------------------------------------------------------
+  # Execution policy
+  # -------------------------------------------------------------------------
+  # mode:
+  #   sequential -> evaluate configurations one by one. Recommended for AMLP
+  #                 and DAMLP when device=auto/cuda.
+  #   configs    -> parallelize full hyperparameter configurations.
+  #   simus      -> parallelize the n_simus repetitions inside each configuration.
+  #
+  # Do not combine config-level and simulation-level parallelism. The training
+  # code rejects nested parallelism to avoid CPU/GPU oversubscription.
+  #
+  # force_final_refit_parallel:
+  #   true preserves the safe historical behavior in parallel searches:
+  #   refit the selected configuration instead of transporting large fitted
+  #   models between workers. In simus mode, worker models are not reused.
+  #   Set false only if you know the estimator is safe to reuse from worker results.
+  execution:
+    mode: configs
+    parallelize_configs: true
+    config_jobs: 4
+    parallelize_simus: false
+    sim_jobs: 1
+    backend: processes
+    force_final_refit_parallel: true
+
+  cost:
+    escalada:
+      neg: 1
+      pos: 1
+    reportado:
+      neg: 1
+      pos: 1
+  feature_mode: "global"        # "global" → modelo único con todas las columnas
+                                  # "ensemble" → dos modelos independientes + ensemble
+
+  # -------------------------------------------------------------------------
+  # Configuración del ensemble (solo activo si feature_mode: "ensemble")
+  # -------------------------------------------------------------------------
+  ensemble:
+    # ---------------------------------------------------------------------
+    # Modelos del Ensemble (Referencia a 'training: models' por nombre)
+    # ---------------------------------------------------------------------
+    alarm_model_name: "LGBMClassifier" # "RandomForestClassifier" # "XGBClassifier" #  "MLPBayesBinW"  # "LGBMClassifier" #  # Modelo para Alarm Features
+    context_model_name: "LogisticRegression_L2" # "SGDClassifier_LR" # "XGBClassifier" #   "LGBMClassifier" # "LGBMClassifier" # Modelo para Context Features
+    # Fusion layer:
+    # - fixed: deterministic score fusion rules
+    # - logreg: logistic meta-model
+    # - mlp: MLP meta-model
+    # - em_gate: EM-based gating model
+    fusion_layer: "fixed"
+    # Only used when fusion_layer == "fixed"
+    fixed_fusion_modes: ["min"] # ["linear", "min", "product", "geometric", "alarm_only_gate"]
+    # ---------------------------------------------------------------------
+    # Peso del modelo alarm_features (α ∈ [0.0, 1.0])
+    # ---------------------------------------------------------------------
+    alpha:                        # Peso del modelo alarm_features (α ∈ [0.0, 1.0])
+      value: 0.2                 # ← valor usado si optimize: false
+      optimize: true              # ← si true, ignora value y barre el rango
+      start: 0.0
+      stop: 1.0
+      steps: 21                   # → 21 valores: 0.00, 0.05, ..., 1.00
+
+    # ---------------------------------------------------------------------
+    # Umbral de decisión final
+    # ---------------------------------------------------------------------
+    threshold:                    # Umbral de decisión final
+      value: 0.59                 # ← valor usado si optimize: false
+      optimize: true              # ← si true, ignora value y barre el rango
+      start: 0.10
+      stop: 0.90
+      steps: 81                   # → 81 valores: paso 0.01
+
+    # ---------------------------------------------------------------------
+    # Criterio para elegir la mejor combinación
+    # ---------------------------------------------------------------------
+    selection_criteria: "max_beneficio"   # "max_beneficio" o "min_fn" (prioriza FN=0)
+    # ---------------------------------------------------------------------
+    # Meta-model parameters
+    # Only used when fusion_layer == "logreg" or "mlp"
+    # ---------------------------------------------------------------------
+    logreg_C: 10.0
+
+  models:
+    # ------------------------------------------------------------------
+    # Random Forest - Escalada / A / orig / symmetric
+    # Source inventory: docs/best_configurations_inventory.csv
+    # Source YAML: config_escalada_A_orig.yaml
+    # BA=0.72590, pD=0.6500, pFA=0.1982
+    # Note:
+    # Only explicitly documented optimized parameters are listed.
+    # Parameters not shown are inherited from the canonical template
+    # or from the estimator defaults.
+    # Selection metric: BA
+    # ------------------------------------------------------------------
+    - name: "RandomForestClassifier_escalada_A_orig_generated"
+      enabled: true
+      class: "sklearn.ensemble.RandomForestClassifier"
+      params:
+        n_jobs: 1
+        class_weight: null
+        random_state: 42
+        criterion: gini
+      dynamic_params: {}
+    # ------------------------------------------------------------------
+    # LightGBM - Escalada / A / orig / symmetric
+    # Source inventory: docs/best_configurations_inventory.csv
+    # Source YAML: config_escalada_A_orig.yaml
+    # BA=0.71818, pD=0.6250, pFA=0.1886
+    # Note:
+    # Only explicitly documented optimized parameters are listed.
+    # Parameters not shown are inherited from the canonical template
+    # or from the estimator defaults.
+    # Selection metric: BA
+    # ------------------------------------------------------------------
+    - name: "LGBMClassifier_escalada_A_orig_generated"
+      enabled: true
+      class: "lightgbm.LGBMClassifier"
+      params:
+        boosting_type: gbdt
+        force_col_wise: true
+        verbosity: -1
+        random_state: 42
+        n_jobs: 1
+        is_unbalance: true
+      dynamic_params: {}
+    # ------------------------------------------------------------------
+    # Logistic Regression - Escalada / A / orig / symmetric
+    # Source inventory: docs/best_configurations_inventory.csv
+    # Source YAML: config_escalada_A_orig.yaml
+    # BA=0.75641, pD=0.8000, pFA=0.2872
+    # Note:
+    # Only explicitly documented optimized parameters are listed.
+    # Parameters not shown are inherited from the canonical template
+    # or from the estimator defaults.
+    # Selection metric: BA
+    # ------------------------------------------------------------------
+    - name: "LogisticRegression_escalada_A_orig_generated"
+      enabled: true
+      class: "sklearn.linear_model.LogisticRegression"
+      params:
+        random_state: 42
+        class_weight: balanced
+        max_iter: 3000
+        tol: 0.0001
+        n_jobs: 1
+        solver: lbfgs
+        penalty: l2
+      dynamic_params: {}
+    # ------------------------------------------------------------------
+    # XGBoost - Escalada / A / orig / symmetric
+    # Source inventory: docs/best_configurations_inventory.csv
+    # Source YAML: config_escalada_A_orig.yaml
+    # BA=0.74034, pD=0.6750, pFA=0.1943
+    # Note:
+    # Only explicitly documented optimized parameters are listed.
+    # Parameters not shown are inherited from the canonical template
+    # or from the estimator defaults.
+    # Selection metric: BA
+    # ------------------------------------------------------------------
+    - name: "XGBClassifier_escalada_A_orig_generated"
+      enabled: true
+      class: "xgboost.XGBClassifier"
+      params:
+        eval_metric: logloss
+        random_state: 42
+        n_jobs: 1
+        tree_method: hist
+        booster: gbtree
+        scale_pos_weight: auto
+        colsample_bytree: 0.8
+        subsample: 1.0
+      dynamic_params: {}
+    # ------------------------------------------------------------------
+    # 5. MLPBayesBinW - 
+    # ------------------------------------------------------------------          
+    - name: "MLPBayesBinW"
+      enabled: false
+      class: "libraries.mlpbayesian2.MLPBayesBinW"
+      params:
+        learning_rate_init: 0.0001
+        momentum: 0.9
+        learning_rate_inc: 1.05
+        learning_rate_dec: 2.0
+        update: "momentum"
+        type_batch: "representative"
+        type_init: "uniform"
+        warm_start: false
+        flag_evo: false
+        parzen_params: ["gauss", 1, 0]            # [tipo, ancho, offset]
+        class_prob: [0.5, 0.5]                    # será sobrescrito si quieres
+        n_epoch: 1000                             # número máximo de épocas
+          # n_batch: 250
+      dynamic_params:
+        layers_size: [[200]]                      # [1 capa con 100 neuronas]
+          # layers_size: [[100, 50], [200]]      # ← ejemplos para más capas
+        activations: [["relu", "identity"]]
+        drop_out: [[0.0, 0.2]]                  # dropout por capa (lista vacía = sin dropout)
+        n_batch: [128]   # , 256]
+    # ------------------------------------------------------------------
+    # LSEnsemble - Escalada / A / orig / symmetric
+    # Source inventory: docs/best_configurations_inventory.csv
+    # Source YAML: config_escalada_A_orig.yaml
+    # BA=0.75807, pD=0.8000, pFA=0.2839
+    # Note:
+    # Only explicitly documented optimized parameters are listed.
+    # Parameters not shown are inherited from the canonical template
+    # or from the estimator defaults.
+    #
+    # Mejor configuración observada:
+    # base_learner: LogReg
+    # input_size: 1030
+    # alpha: 0
+    # beta: 0.01
+    # QC: 1.025
+    # Q_RB_S: 1
+    # Q_RB_C: 1
+    # num_experts: 11
+    # class_cost: [1.0, 1.0]
+    # Selection metric: BA
+    # ------------------------------------------------------------------
+    - name: "LSEnsemble_escalada_A_orig_generated"
+      enabled: true
+      class: libraries.labelswitching.LSEnsemble
+
+      # ------------------------------------------------------------------
+      # General LSEnsemble configuration
+      # ------------------------------------------------------------------
+      params:
+          # Base learner used as expert inside the Label Switching Ensemble.
+          # Options: AMLP, DAMLP, LogReg, Parzen, CalibratedBooster.
+          #
+          # The specific parameters of each base learner are defined below in
+          # base_learner_configs. Only the block matching this value is used.
+        base_learner: LogReg # LogReg # CalibratedBooster # Parzen # DAMLP #
+
+          # Calibration method applied after the base learner prediction.
+          # Usually null for AMLP / LogReg unless explicit calibration is needed.
+          #
+          # For CalibratedBooster, this value is passed to the wrapper and can
+          # be used by its internal calibration logic.
+          #
+          # Recommended:
+          #   - regression     : isotonic
+          #   - classification : sigmoid or isotonic
+        calibration_method: null   # sigmoid # isotonic # 
+        device: auto
+
+          # ----------------------------------------------------------------
+          # Base learner specific configuration
+          # ----------------------------------------------------------------
+          # IMPORTANT:
+          # This block is inside params on purpose.
+          #
+          # This keeps src/training.py model-agnostic: it only needs to pass
+          # params to the model constructor. LSEnsemble itself interprets this
+          # structure and selects the block associated with params.base_learner.
+          #
+          # Only the block matching params.base_learner should be used.
+          # These parameters are not global LSEnsemble parameters.
+          # They are passed to the selected expert constructor.
+        base_learner_configs:
+
+            # --------------------------------------------------------------
+            # AMLP: Asymmetric MLP expert
+            # --------------------------------------------------------------
+          AMLP:
+              # ------------------------------------------------------------
+              # Architecture
+              # ------------------------------------------------------------
+              # Hidden layer size of each AMLP expert.
+            hidden_size: 30   # 60
+
+              # Activation function used in the hidden layer.
+              # Options depend on ACTIVATION_FUNCTIONS in labelswitching.py.
+            activation_fn: tanh
+
+              # Output compression mode.
+              # 0 = linear
+              # 1 = compressed tanh type 1
+              # 2 = compressed tanh type 1
+            output_act: 1
+
+              # Dropout probability inside the AMLP expert.
+            drop_out: 0.0
+
+              # ------------------------------------------------------------
+              # Training control
+              # ------------------------------------------------------------
+              # Global training debug flag for this expert.
+              # If true, prints epoch-level and optimizer-level information.
+            debug: false   # true #  
+
+              # Main optimizer mode.
+              #
+              # lbfgs:
+              #   Full-batch LBFGS only. n_batch is ignored.
+              #
+              # warm_start_lbfgs:
+              #   First trains with a minibatch optimizer, then refines with
+              #   full-batch LBFGS without reinitializing weights.
+              #
+              # adamw / adam / rmsprop / sgd:
+              #   Minibatch training only. n_batch and mode are used.
+            optim: lbfgs   #  warm_start_lbfgs # adamw # adam # rmsprop # sgd #
+
+              # Number of epochs for the main optimizer.
+              #
+              # If optim=lbfgs:
+              #   Number of LBFGS outer epochs.
+              #
+              # If optim=warm_start_lbfgs:
+              #   Number of LBFGS refinement epochs.
+              #
+              # If optim is minibatch:
+              #   Number of minibatch training epochs.
+            n_epoch: 2
+
+              # Batch generation / sampling mode.
+              #
+              # Used by minibatch optimizers and by the warm-start phase.
+              # Ignored by pure full-batch LBFGS.
+              #
+              # random           : random minibatches.
+              # representative   : class-proportional batches with minority repetition.
+              # class_equitative : approximately balanced class batches.
+            mode: random   # class_equitative # representative #
+
+              # Minibatch size.
+              #
+              # Used by minibatch optimizers and by the warm-start phase.
+              # Ignored by pure full-batch LBFGS.
+            n_batch: 1024   # "auto"
+
+              # Learning rate for minibatch-only training.
+              # If null, the optimizer default is used.
+            learning_rate: null
+
+              # Weight decay for minibatch-only training.
+            weight_decay: 0.0
+
+              # ------------------------------------------------------------
+              # Early stopping
+              # ------------------------------------------------------------
+            early_stopping: true
+
+              # Number of consecutive epochs without sufficient improvement.
+            es_patience: 10
+
+              # Minimum relative improvement required to reset patience.
+            es_tol: 0.0001
+
+              # ------------------------------------------------------------
+              # LBFGS-specific configuration
+              # ------------------------------------------------------------
+              # Used when optim=lbfgs or optim=warm_start_lbfgs.
+            lbfgs_max_iter: 150
+            lbfgs_max_eval: 150
+
+              # ------------------------------------------------------------
+              # Warm-start configuration
+              # ------------------------------------------------------------
+              # Used only when optim=warm_start_lbfgs.
+              #
+              # The warm-start phase uses n_batch and mode from above, so the
+              # same batch policy is used for minibatch-only and warm-start runs.
+            warm_start:
+                # Minibatch optimizer used before LBFGS refinement.
+              optim: rmsprop   # adamw # adam # sgd #
+
+                # Number of minibatch epochs before LBFGS.
+              n_epoch: 300
+
+                # Learning rate used during warm-start.
+              learning_rate: 0.003
+
+                # Weight decay used during warm-start.
+              weight_decay: 0.0001
+
+                # Optional debug flag for warm-start only.
+                # If null, it inherits AMLP.debug.
+              debug: false   # true #  null #
+
+            # --------------------------------------------------------------
+            # DAMLP: Deep Asymmetric MLP expert
+            # --------------------------------------------------------------
+          DAMLP:
+              # Hidden architecture for the deep asymmetric MLP.
+            hidden_size: 30
+            hidden_layer_sizes: [30]
+
+              # Hidden activation and output compression.
+            activation_fn: tanh
+            output_act: 1
+
+              # Dropout probability.
+            drop_out: 0.0
+
+              # Training configuration.
+            n_batch: 1024
+            n_epoch: 40
+            mode: class_equitative
+
+              # Optimizer configuration.
+            optim: warm_start_lbfgs
+            warm_start_optim: adamw
+            warm_start_n_epoch: 300
+            warm_start_learning_rate: 0.001
+            warm_start_weight_decay: 0.0001
+            warm_start_debug: false
+            # --------------------------------------------------------------
+            # LogReg: Torch logistic regression expert
+            # --------------------------------------------------------------
+          LogReg:
+                # Forward output used outside fit(), i.e. inside LSEnsemble inference.
+                # This makes the trained linear model behave like an LS-compatible expert.
+            output_mode: asymmetric_tanh
+            eval_output_mode: asymmetric_tanh
+            train_output_mode: logits
+            output_act: 1
+            n_epoch: 1
+            n_batch: 1024
+            mode: random
+            optim: lbfgs
+            loss_fn: BCE_logit
+            C: 0.0013
+            penalty: l2
+            class_weight: balanced
+            lbfgs_max_iter: 300
+            lbfgs_max_eval: 400
+            early_stopping: false
+            random_state: 42
+          Parzen:
+            hidden_size: 30
+            drop_out: 0.0
+            n_batch: 1024
+            n_epoch: 40
+            mode: representative   # class_equitative #
+
+            # --------------------------------------------------------------
+            # CalibratedBooster: wrapper for tree/linear sklearn-like models
+            # --------------------------------------------------------------
+          CalibratedBooster:
+              # Internal model family used inside CalibratedBooster.
+              # Options: lgbm, xgb, rf, logreg.
+            model_type: xgb    # lgbm # logreg #  rf # 
+
+              # Internal prediction task.
+              # Options: classification or regression.
+            task: regression   # classification
+
+              # Output compression mode of CalibratedBooster.
+              # 0 = linear
+              # 1 = tanh-based
+              # 2 = scaled tanh
+            output_act: 0
+
+              # Internal model-specific configurations.
+              #
+              # Only the block matching model_type is merged into the
+              # CalibratedBooster constructor.
+            model_configs:
+
+                # ----------------------------------------------------------
+                # LightGBM configuration
+                # ----------------------------------------------------------
+              lgbm:
+                boosting_type: gbdt
+                n_jobs: 1
+                force_col_wise: true
+                verbosity: -1
+
+                  # Tree structure.
+                num_leaves: 3
+                max_depth: 2
+                  # subsample: 0.8
+                min_child_samples: 30
+                colsample_bytree: 1.0
+
+                  # Learning.
+                learning_rate: 0.075
+                n_estimators: 100
+
+                  # Native LightGBM imbalance handling.
+                  # Use this instead of scale_pos_weight for LGBM in this project.
+                is_unbalance: true
+
+                # ----------------------------------------------------------
+                # XGBoost configuration
+                # ----------------------------------------------------------
+              xgb:
+                eval_metric: logloss
+                random_state: 42
+                n_jobs: 1
+                tree_method: hist
+                booster: gbtree
+
+                  # Native XGBoost imbalance handling.
+                  # "auto" should be resolved at runtime as:
+                  # scale_pos_weight = n_negative / n_positive.
+                scale_pos_weight: 1   # "auto"
+
+                n_estimators: 30
+                learning_rate: 0.1
+                max_depth: 2
+                subsample: 1.0
+                colsample_bytree: 0.8
+
+                # ----------------------------------------------------------
+                # Random Forest configuration
+                # ----------------------------------------------------------
+              rf:
+                n_jobs: 1
+                random_state: 42
+                criterion: gini
+                n_estimators: 50
+                max_depth: 3
+                max_leaf_nodes: 4
+
+                # ----------------------------------------------------------
+                # Logistic Regression configuration inside CalibratedBooster
+                # ----------------------------------------------------------
+              logreg:
+                random_state: 42
+                class_weight: balanced
+                max_iter: 3000
+                tol: 0.0001
+                n_jobs: 1
+                solver: lbfgs
+                penalty: l2
+                C: 0.0013
+
+        # ------------------------------------------------------------------
+        # Label Switching Ensemble optimization flags
+        # ------------------------------------------------------------------
+        # SW   : optimize / use switching mechanism.
+        # QC   : optimize cost ratio QC if enabled.
+        # RI_C : optimize classification rebalancing factor if enabled.
+        # RI_P : optimize population / neutral rebalancing factor if enabled.
+        class_cost:
+          - 1.0
+          - 1.0
+      LSE_optimization:
+        SW: true
+        QC: true
+        RI_C: false
+        RI_P: false
+
+        # ------------------------------------------------------------------
+        # Global dynamic parameters of the Label Switching Ensemble
+        # ------------------------------------------------------------------
+      dynamic_params:
+        # Asymmetric switching parameters.
+        #
+        # alpha: majority -> minority switching factor.
+        # beta : minority -> majority switching factor.
+        alpha:
+          - 0
+        beta:
+          - 0.01
+
+        # Cost and rebalancing factors.
+        #
+        # Q_C    : Bayes decision cost ratio QC = (C10 - C00) / (C01 - C11).
+        # Q_RB_S : neutral / population rebalancing factor.
+        # Q_RB_C : classification-oriented rebalancing factor.
+        Q_C:
+          - 1.025
+        Q_RB_S:
+          - 1
+        Q_RB_C:
+          - 1
+
+        # Ensemble structure.
+        num_experts:
+          - 11
