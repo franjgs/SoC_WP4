@@ -130,11 +130,22 @@ def _build_uniform_tag(cfg):
     """
     uniform_cfg = cfg.get("preprocessing", {}).get("uniform", {}) or {}
 
-    if bool(uniform_cfg.get("enabled", False)):
+    if not bool(uniform_cfg.get("enabled", False)):
+        return "_label_orig"
 
-        return "_label_std"
+    scope = uniform_cfg.get("scope", "global")
 
-    return "_label_orig"
+    if scope == "global":
+        return "_label_std_global"
+
+    if scope == "train_only":
+        return "_label_std_train_only"
+
+    raise ValueError(
+        "Unsupported preprocessing.uniform.scope. "
+        "Expected 'global' or 'train_only', got "
+        f"{scope!r}."
+    )
 
 def get_or_create_encoding(
     df=None,

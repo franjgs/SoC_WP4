@@ -847,7 +847,7 @@ def _train_single_model(
 # =============================================================================
 def run_full_pipeline(cfg: dict) -> None:
     from .data_loading import load_data
-    from .preprocessing import preprocess
+    from .preprocessing import apply_uniform_to_split_train_only, preprocess
     from .contextual_features import add_contextual_stats
     from .splitting import get_or_create_split
     from .encoding import get_or_create_encoding
@@ -870,6 +870,14 @@ def run_full_pipeline(cfg: dict) -> None:
         kind="mergesort",
     ).reset_index(drop=True)
     split_idx = get_or_create_split(df, cfg)
+
+    uniform_cfg = cfg.get("preprocessing", {}).get("uniform", {}) or {}
+    if (
+        bool(uniform_cfg.get("enabled", False))
+        and uniform_cfg.get("scope", "global") == "train_only"
+    ):
+        df = apply_uniform_to_split_train_only(df, split_idx, cfg)
+
     coded_data = get_or_create_encoding(df, split_idx, cfg)
     train_and_select_models(coded_data, cfg)
 
