@@ -32,6 +32,7 @@ preprocessing:
     enabled: true          # Activa reequilibrio de clases durante entrenamiento.
     mode: "dynamic"        # "dynamic" = pesos basados en expertise del analista; otras opciones posibles en código.
     weight_positive: 1     # Peso relativo para la clase positiva (ajusta desbalance).
+    scope: train_only
   feature_selection:
     alarm_features: true   # Incluye features estáticas del evento (título, NLP, severidad, AlertLevel, etc.).
     context_features: true # Incluye features contextuales temporales (estadísticas ctx_*).
@@ -48,51 +49,47 @@ preprocessing:
     # 
     # Se define la lógica y las estadísticas a calcular para cada tipo de entidad.
     # -------------------------------------------------------------------------
-  
     tramitador_stats:
         # Si calcular features por tramitador.
-        enabled: true
-        
+      enabled: true
+
         # Estadísticas a calcular para la serie de CONTEO de alarmas de esta entidad.
         # Resultado: ctx_tramitador_count_mean, ctx_tramitador_count_std, etc.
-        count: [] # ["max"] # ["count", "mean", "std", "median", "max", "min"]  # ["count"] # 
-        
+      count: []   # ["max"] # ["count", "mean", "std", "median", "max", "min"]  # ["count"] # 
         # Estadísticas a calcular para la serie de INTER-LLEGADA (diferencia temporal, dt).
         # Resultado: ctx_tramitador_interarrival_mean, ctx_tramitador_interarrival_std, etc.
         # interarrival: ["mean", "std", "median", "max", "min"] # [] # 
         # Escalado : []
-        interarrival: ["mean", "std", "median", "min", "count", "max"]  
-        
+      interarrival: ["mean", "std", "median", "min", "count", "max"]
         # Si incluir estadísticas desagregadas por severidad (requiere datos de severidad).
-        include_severity: false
-        
+      include_severity: false
+
         # Si aplicar la transformación log(1+x) a las variables de CONTEO, SEVERIDAD e INTER-LLEGADA.
         # Recomendado para manejar asimetría (skewness).
-        log_transform_counts: false 
-  
+      log_transform_counts: false
+
     proyecto_stats:
-        enabled: false
-        count: ["count", "mean", "std", "median", "max", "min"] 
-        interarrival: ["mean", "std", "median", "min"] # [] #  # No calcular inter-llegada para proyectos
-        include_severity: true
-        log_transform_counts: true
-  
+      enabled: false
+      count: ["count", "mean", "std", "median", "max", "min"]
+      interarrival: ["mean", "std", "median", "min"]   # [] #  # No calcular inter-llegada para proyectos
+      include_severity: true
+      log_transform_counts: true
+
     soc_stats:
         # La entidad 'soc' debe ser procesada con todas las alarmas disponibles,
         # actuando como las estadísticas GLOBALES (sin discriminación por tramitador/proyecto).
         # Escalado : false
-        enabled: false
-        count: ["count", "mean", "std", "median", "max", "min"]  # ["mean"]
-        interarrival: ["mean", "std", "median", "min"] # [] 
-        include_severity: true
-        log_transform_counts: true
+      enabled: false
+      count: ["count", "mean", "std", "median", "max", "min"]    # ["mean"]
+      interarrival: ["mean", "std", "median", "min"]   # [] 
+      include_severity: true
+      log_transform_counts: true
 
     # -------------------------------------------------------------------------
     # Extra features (Configuración leída por 'extra_cfg' en el código)
     # 
     # Flags que controlan funcionalidades complementarias (no estadísticas base).
     # -------------------------------------------------------------------------
-    
     extra_features:
       max_interarrival_s: 3600             # Límite superior (clip) para tiempos entre alarmas (en segundos; evita valores extremos).
       multiscale_windows:
@@ -109,7 +106,8 @@ encoding:
 features:
   binary: ["schedule_L1", "srcip_exists", "dstip_exists", "srcip_public", "dstip_public"]  # Variables binarias a codificar.
   numeric: ["AlertLevel"]                 # Variables numéricas a normalizar.
-  categorical: ["proyecto", "severidad", "srccountry", "dstcountry", "user_str", "protocol_str", "status_str", "use_case_id"]
+  categorical: ["proyecto", "severidad", "srccountry", "dstcountry", "user_str", "protocol_str",
+    "status_str", "use_case_id"]
   nlp:
     - ["titulo_investigacion", "use_case_name", "url_str", "id_str"]   # Grupo 1 de campos texto para NLP.
     - ["extra_data_str", "action_str", "fuente"]                       # Grupo 2.
@@ -170,9 +168,9 @@ models:
       force_col_wise: true
       verbosity: -1
       random_state: 42
-      n_jobs: 1    
+      n_jobs: 1
       is_unbalance: true
-    grid:        
+    grid:
       n_estimators: [100, 150]          # Valores que han mostrado buenos resultados en ambos casos
       learning_rate: [0.1]             # Valor consistentemente óptimo
       num_leaves: [50, 63]            # 50 para el máximo sin contexto, 63 para los mejores resultados con contexto
@@ -196,13 +194,11 @@ models:
       # Combinaciones válidas según solver
       penalty: ["l1"]
       # solver: ["saga"]  # Soporta L1 y es eficiente para datasets grandes
-      
       # penalty: ["l1", "l2"]
       # solver: ["liblinear", "saga"]   # ← saga soporta l1 y l2
       solver: ["liblinear"] # → solo l1/l2
       # solver: ["saga"]    # → l1/l2/elasticnet
       # solver: ["sag"]     # → solo l2
-      
   # ------------------------------------------------------------------
   # 4. Logistic Regression con SGD (útil para datasets muy grandes)
   # ------------------------------------------------------------------
@@ -241,7 +237,6 @@ models:
       colsample_bytree: [0.8, 1.0]
       min_child_weight: [1, 10]
       gamma: [0, 0.1]
-      
   # ------------------------------------------------------------------
   # 6. MLPClassifier (Red Neuronal Profunda - Deep Neural Network)
   # ------------------------------------------------------------------
@@ -250,7 +245,7 @@ models:
     class: "sklearn.neural_network.MLPClassifier"
     params:
       # Usar una arquitectura potente pero probar con la más pequeña del grid para velocidad
-      hidden_layer_sizes: (64) 
+      hidden_layer_sizes: (64)
       activation: "relu"
       solver: "adam"
       alpha: 0.0001
@@ -263,12 +258,11 @@ models:
       batch_size: 256 # 
     grid:
       # Grid Mínimo: Solo buscar el tamaño de la capa (dos opciones) y una tasa de aprendizaje.
-      hidden_layer_sizes: 
+      hidden_layer_sizes:
         - [64]
         - [512, 256] # Arquitectura más profunda para probar el rendimiento
       # learning_rate_init: [0.001, 0.01] # Mantenerlo para la búsqueda
       alpha: [0.001] # Fijar a un solo valor de regularización (reduce el grid a 2 combinaciones)
-      
   # ------------------------------------------------------------------
   # 7. LinearSVC
   # ------------------------------------------------------------------
@@ -282,7 +276,6 @@ models:
       tol: 0.0001               # Tolerancia para convergencia
     grid:
       C: [0.01, 0.1, 1.0]
-  
   # Opcional: versión más rápida de LogisticRegression con L2 para comparación
   # ------------------------------------------------------------------
   - name: "LogisticRegression_L2"
